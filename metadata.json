@@ -1,0 +1,6 @@
+{
+  "name": "BirrFlow",
+  "description": "Personal AI CFO & automated SMS financial budgeting tracker for Ethiopian banking (CBE, Awash, Telebirr, BOA, M-Pesa).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
