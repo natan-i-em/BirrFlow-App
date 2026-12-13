@@ -4,26 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Luxury Dark Charcoal Base -->
+    <!-- Premium Deep Navy Charcoal Base -->
     <path
         android:fillColor="#0B0F14"
         android:pathData="M0,0h108v108h-108z" />
 
-    <!-- Top-Left Diagonal Gold Wave Accent -->
+    <!-- Subtle Diagonal Gold Accent Lines -->
     <path
-        android:strokeColor="#D4AF37"
+        android:strokeColor="#1AD4AF37"
         android:strokeWidth="1.5"
-        android:pathData="M0,32 L32,0" />
-
-    <!-- Bottom-Right Diagonal Gold Wave Accent -->
-    <path
-        android:strokeColor="#D4AF37"
-        android:strokeWidth="1.5"
-        android:pathData="M76,108 L108,76" />
-
-    <!-- Premium Outer Gold Squircle Bevel Frame -->
-    <path
-        android:strokeColor="#D4AF37"
-        android:strokeWidth="2.5"
-        android:pathData="M24,18 L84,18 A12,12 0 0,1 96,30 L96,90 A12,12 0 0,1 84,102 L24,102 A12,12 0 0,1 12,90 L12,30 A12,12 0 0,1 24,18 Z" />
+        android:pathData="M0,20 L20,0 M0,40 L40,0 M68,108 L108,68 M88,108 L108,88" />
 </vector>
