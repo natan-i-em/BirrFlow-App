@@ -21,13 +21,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
@@ -70,6 +73,8 @@ import com.example.data.SettingKeys
 import com.example.model.EthiopianBank
 import com.example.model.FinancialSituationProfile
 import com.example.notification.BirrFlowNotificationManager
+import com.example.ui.theme.BrandCharcoal
+import com.example.ui.theme.BrandGold
 import com.example.ui.theme.InflowGreen
 import com.example.ui.theme.Marigold
 import com.example.ui.theme.OutflowRed
@@ -83,18 +88,12 @@ fun ProfileSettingsScreen(
   userEmail: String = "",
   accountNumber: String?,
   selectedBank: EthiopianBank,
-  themeMode: String,
+  appLanguage: String = "en",
+  trialStatus: com.example.model.TrialStatus = com.example.model.TrialStatus(state = com.example.model.SubscriptionPlanState.TRIAL_ACTIVE, daysRemaining = 14, isPro = false),
   isSyncing: Boolean,
-  monthlyBudget: Double = 25000.0,
-  financialProfile: FinancialSituationProfile,
-  notifTransactions: Boolean,
-  notifDailyReminder: Boolean,
-  notifPreservation: Boolean,
-  onUpdateProfileDetails: (name: String, phone: String, account: String, budget: Double) -> Unit,
-  onSelectBank: (EthiopianBank) -> Unit,
-  onSelectThemeMode: (String) -> Unit,
-  onSaveFinancialProfile: (FinancialSituationProfile) -> Unit,
-  onSetNotifSetting: (key: String, enabled: Boolean) -> Unit,
+  onUpdateProfileDetails: (name: String, phone: String, account: String) -> Unit,
+  onSelectLanguage: (String) -> Unit = {},
+  onOpenPaywall: () -> Unit = {},
   onSyncSms: () -> Unit,
   onClearTransactions: () -> Unit,
   onResetAllData: () -> Unit,
@@ -103,10 +102,7 @@ fun ProfileSettingsScreen(
   val context = LocalContext.current
 
   var showEditProfileModal by remember { mutableStateOf(false) }
-  var showFinancialSituationModal by remember { mutableStateOf(false) }
   var showLegalModal by remember { mutableStateOf<LegalDocumentType?>(null) }
-  var showBankPickerModal by remember { mutableStateOf(false) }
-
   var showClearConfirmDialog by remember { mutableStateOf(false) }
   var showResetConfirmDialog by remember { mutableStateOf(false) }
   var showLogoutConfirmDialog by remember { mutableStateOf(false) }
@@ -214,308 +210,31 @@ fun ProfileSettingsScreen(
 
           Spacer(modifier = Modifier.height(14.dp))
 
-          // Account & Budget snippet badges
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            Box(
-              modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-              Text(
-                text = if (!accountNumber.isNullOrBlank()) "Acc: $accountNumber" else "Acc: Not configured (Tap edit)",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface
-              )
-            }
-
-            Box(
-              modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-              Text(
-                text = "Budget: ETB %,.0f".format(monthlyBudget),
-                style = MaterialTheme.typography.labelSmall,
-                color = InflowGreen,
-                fontWeight = FontWeight.Bold
-              )
-            }
-          }
-        }
-      }
-    }
-
-    // 2. FEATURED: Current Financial Situation Questionnaire Card
-    item {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .clip(RoundedCornerShape(20.dp))
-          .background(MaterialTheme.colorScheme.surface)
-          .border(1.5.dp, InflowGreen.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-          .clickable { showFinancialSituationModal = true }
-          .padding(20.dp)
-          .testTag("financial_situation_card")
-      ) {
-        Column {
+          // Account & Subscription status badges
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-              Box(
-                modifier = Modifier
-                  .size(42.dp)
-                  .clip(CircleShape)
-                  .background(InflowGreen.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  Icons.Filled.Assignment,
-                  contentDescription = null,
-                  tint = InflowGreen,
-                  modifier = Modifier.size(22.dp)
-                )
-              }
-
-              Spacer(modifier = Modifier.width(12.dp))
-
-              Column {
-                Text(
-                  text = "Current Financial Situation",
-                  style = MaterialTheme.typography.titleMedium,
-                  fontWeight = FontWeight.Bold,
-                  color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                  text = "Work, side-hustle, debt, bills & goals",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              }
-            }
-
             Box(
               modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .background(InflowGreen.copy(alpha = 0.15f))
-                .padding(horizontal = 10.dp, vertical = 5.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (trialStatus.isPro) InflowGreen.copy(alpha = 0.15f) else BrandGold.copy(alpha = 0.2f))
+                .border(1.dp, if (trialStatus.isPro) InflowGreen else BrandGold, RoundedCornerShape(8.dp))
+                .clickable { onOpenPaywall() }
+                .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
               Text(
-                text = if (financialProfile.monthlyIncome > 0) "Configured" else "Start Assessment",
+                text = if (trialStatus.isPro) "BirrFlow Pro Active" else "Free Trial: ${trialStatus.daysRemaining} days remaining",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = InflowGreen
+                color = if (trialStatus.isPro) InflowGreen else BrandGold
               )
             }
-          }
 
-          Spacer(modifier = Modifier.height(14.dp))
-
-          // Summary details of user's financial profile
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clip(RoundedCornerShape(12.dp))
-              .background(MaterialTheme.colorScheme.surfaceVariant)
-              .padding(12.dp)
-          ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-              ) {
-                Text("Employment Status:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(financialProfile.workStatus, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-              }
-
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-              ) {
-                Text("Total Income:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("ETB %,.0f / mo".format(financialProfile.totalIncome), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = InflowGreen)
-              }
-
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-              ) {
-                Text("Declared Monthly Bills:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("ETB %,.0f (Reserved)".format(financialProfile.totalDeclaredBills), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-              }
-
-              if (financialProfile.hasDebt) {
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                  Text("Active Debt (${financialProfile.debtClassification}):", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                  Text("ETB %,.0f [${financialProfile.debtUrgency}]".format(financialProfile.debtTotalAmount), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = OutflowRed)
-                }
-              }
-            }
-          }
-
-          Spacer(modifier = Modifier.height(12.dp))
-
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Text(
-              text = "Tap to update questions & recurring payments",
-              style = MaterialTheme.typography.labelSmall,
-              color = InflowGreen,
-              fontWeight = FontWeight.SemiBold
-            )
-            Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(12.dp))
-          }
-        }
-      }
-    }
-
-    // 3. Monitored Ethiopian Bank (ONLY SELECTED BANK DISPLAYED)
-    item {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .clip(RoundedCornerShape(20.dp))
-          .background(MaterialTheme.colorScheme.surface)
-          .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
-          .padding(20.dp)
-      ) {
-        Column {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-              Box(
-                modifier = Modifier
-                  .size(36.dp)
-                  .clip(CircleShape)
-                  .background(selectedBank.primaryColor.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  Icons.Filled.AccountBalance,
-                  contentDescription = null,
-                  tint = selectedBank.primaryColor,
-                  modifier = Modifier.size(20.dp)
-                )
-              }
-              Spacer(modifier = Modifier.width(10.dp))
-              Column {
-                Text(
-                  text = "Monitored Bank Provider",
-                  style = MaterialTheme.typography.titleMedium,
-                  fontWeight = FontWeight.Bold,
-                  color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                  text = "Active SMS transaction feed",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              }
-            }
-
-            Box(
-              modifier = Modifier
-                .clip(CircleShape)
-                .background(InflowGreen.copy(alpha = 0.12f))
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-              Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(InflowGreen))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Monitored", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = InflowGreen)
-              }
-            }
-          }
-
-          Spacer(modifier = Modifier.height(14.dp))
-
-          // Branded Active Card for Selected Bank Only
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clip(RoundedCornerShape(14.dp))
-              .background(selectedBank.primaryColor.copy(alpha = 0.12f))
-              .border(1.5.dp, selectedBank.primaryColor.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
-              .padding(16.dp)
-          ) {
-            Column {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-              ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  Box(
-                    modifier = Modifier
-                      .size(12.dp)
-                      .clip(CircleShape)
-                      .background(selectedBank.primaryColor)
-                  )
-                  Spacer(modifier = Modifier.width(10.dp))
-                  Text(
-                    text = selectedBank.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                  )
-                }
-
-                Text(
-                  text = selectedBank.shortName,
-                  style = MaterialTheme.typography.labelMedium,
-                  fontWeight = FontWeight.Bold,
-                  color = selectedBank.primaryColor
-                )
-              }
-
-              Spacer(modifier = Modifier.height(8.dp))
-
-              Text(
-                text = "BirrFlow is actively parsing ${selectedBank.shortName} mobile banking and teller debit/credit notifications. Other bank feeds are suppressed to preserve accuracy.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 18.sp
-              )
-
-              Spacer(modifier = Modifier.height(12.dp))
-
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-              ) {
-                Text(
-                  text = "Sender ID: ${selectedBank.shortName}",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontWeight = FontWeight.Medium,
-                  color = MaterialTheme.colorScheme.onSurface
-                )
-
-                TextButton(
-                  onClick = { showBankPickerModal = true }
-                ) {
-                  Icon(Icons.Filled.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp), tint = InflowGreen)
-                  Spacer(modifier = Modifier.width(4.dp))
-                  Text("Change Bank", color = InflowGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
+            if (!trialStatus.isPro) {
+              TextButton(onClick = onOpenPaywall) {
+                Text("Upgrade to Pro", fontWeight = FontWeight.Bold, color = BrandGold, fontSize = 12.sp)
               }
             }
           }
@@ -523,7 +242,7 @@ fun ProfileSettingsScreen(
       }
     }
 
-    // 4. Notifications & Live Demo Setting Card
+    // Language Selection Card (የቋንቋ መረጣ)
     item {
       Box(
         modifier = Modifier
@@ -535,99 +254,10 @@ fun ProfileSettingsScreen(
       ) {
         Column {
           Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-              modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(InflowGreen.copy(alpha = 0.15f)),
-              contentAlignment = Alignment.Center
-            ) {
-              Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(20.dp))
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Column {
-              Text(
-                text = "Notifications & Real-Time Alerts",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-              )
-              Text(
-                text = "Configure push alerts & test device notification",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-              )
-            }
-          }
-
-          Spacer(modifier = Modifier.height(16.dp))
-
-          // Toggle 1: Transaction Alerts
-          NotificationToggleRow(
-            title = "Bank Transaction Alerts",
-            subtitle = "Immediate heads-up notification when a debit or credit is parsed",
-            checked = notifTransactions,
-            onCheckedChange = { onSetNotifSetting(SettingKeys.NOTIF_TRANSACTIONS, it) }
-          )
-
-          Spacer(modifier = Modifier.height(10.dp))
-
-          // Toggle 2: Daily 24h Reminder
-          NotificationToggleRow(
-            title = "Daily 24h CFO Check-in",
-            subtitle = "Evening summary notification to review cashflow and fees",
-            checked = notifDailyReminder,
-            onCheckedChange = { onSetNotifSetting(SettingKeys.NOTIF_DAILY_REMINDER, it) }
-          )
-
-          Spacer(modifier = Modifier.height(10.dp))
-
-          // Toggle 3: Preservation & Deficit Alerts
-          NotificationToggleRow(
-            title = "Cash Flow Preservation Alerts",
-            subtitle = "High-priority notifications if spending velocity threatens the 20% reserve",
-            checked = notifPreservation,
-            onCheckedChange = { onSetNotifSetting(SettingKeys.NOTIF_PRESERVATION, it) }
-          )
-
-          Spacer(modifier = Modifier.height(16.dp))
-
-          // DEMO BUTTON to show notifications actually work!
-          Button(
-            onClick = {
-              BirrFlowNotificationManager.showDemoNotification(context)
-              Toast.makeText(context, "🔔 Test notification sent! Check your notification shade.", Toast.LENGTH_LONG).show()
-            },
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("demo_notification_button"),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = InflowGreen)
-          ) {
-            Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Send Demo Notification (Test Live)", fontWeight = FontWeight.Bold)
-          }
-        }
-      }
-    }
-
-    // 5. Day & Night Theme Selection Card
-    item {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .clip(RoundedCornerShape(20.dp))
-          .background(MaterialTheme.colorScheme.surface)
-          .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
-          .padding(20.dp)
-      ) {
-        Column {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.SettingsBrightness, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "Theme & Appearance",
+              text = if (appLanguage == "am") "የመተግበሪያው ቋንቋ (App Language)" else "App Language Selection",
               style = MaterialTheme.typography.titleMedium,
               fontWeight = FontWeight.Bold,
               color = MaterialTheme.colorScheme.onSurface
@@ -636,7 +266,7 @@ fun ProfileSettingsScreen(
 
           Spacer(modifier = Modifier.height(6.dp))
           Text(
-            text = "Select Day or Night mode to adjust colors across the app",
+            text = if (appLanguage == "am") "የእርስዎን ተመራጭ ቋንቋ ይምረጡ" else "Select your preferred language across the app",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
@@ -647,29 +277,91 @@ fun ProfileSettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
           ) {
-            ThemeOptionCard(
-              title = "Day",
-              icon = Icons.Filled.LightMode,
-              isSelected = themeMode.equals("LIGHT", ignoreCase = true),
-              onClick = { onSelectThemeMode("LIGHT") },
-              modifier = Modifier.weight(1f)
-            )
+            Box(
+              modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (appLanguage == "en") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, if (appLanguage == "en") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                .clickable { onSelectLanguage("en") }
+                .padding(14.dp),
+              contentAlignment = Alignment.Center
+            ) {
+              Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("English", fontWeight = FontWeight.Bold, color = if (appLanguage == "en") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                Text("English (US)", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              }
+            }
 
-            ThemeOptionCard(
-              title = "Night",
-              icon = Icons.Filled.DarkMode,
-              isSelected = themeMode.equals("DARK", ignoreCase = true),
-              onClick = { onSelectThemeMode("DARK") },
-              modifier = Modifier.weight(1f)
-            )
+            Box(
+              modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (appLanguage == "am") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, if (appLanguage == "am") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                .clickable { onSelectLanguage("am") }
+                .padding(14.dp),
+              contentAlignment = Alignment.Center
+            ) {
+              Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("አማርኛ", fontWeight = FontWeight.Bold, color = if (appLanguage == "am") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                Text("Amharic", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              }
+            }
+          }
+        }
+      }
+    }
 
-            ThemeOptionCard(
-              title = "System",
-              icon = Icons.Filled.SettingsBrightness,
-              isSelected = themeMode.equals("SYSTEM", ignoreCase = true),
-              onClick = { onSelectThemeMode("SYSTEM") },
-              modifier = Modifier.weight(1f)
+    // Test Income Goal Alarm Card
+    item {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clip(RoundedCornerShape(20.dp))
+          .background(MaterialTheme.colorScheme.surface)
+          .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+          .padding(20.dp)
+      ) {
+        Column {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = "Goal Alarm Tester",
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+              color = MaterialTheme.colorScheme.onSurface
             )
+          }
+
+          Spacer(modifier = Modifier.height(6.dp))
+          Text(
+            text = "Simulate receiving new income and test the 5-minute repeating goal deposit wake alarm live",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+
+          Spacer(modifier = Modifier.height(14.dp))
+
+          Button(
+            onClick = {
+              com.example.notification.BirrFlowNotificationManager.postIncomeGoalSuggestionNotification(
+                context = context,
+                incomeAmount = 25000.0,
+                suggestedAllocation = 2500.0,
+                goalTitle = "Buy Car (10% Target)",
+                goalId = "test_goal_id"
+              )
+              Toast.makeText(context, "Test Income Goal Alarm sent! 5-Min repeating wake alarm scheduled.", Toast.LENGTH_LONG).show()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = InflowGreen)
+          ) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Test Income Goal Alarm (Test 5-Min Loop)", fontWeight = FontWeight.Bold, color = Color.White)
           }
         }
       }
@@ -924,29 +616,16 @@ fun ProfileSettingsScreen(
       currentPhone = userPhone,
       currentEmail = userEmail,
       currentAccount = accountNumber,
-      currentBudget = monthlyBudget,
       selectedBank = selectedBank,
       onDismiss = { showEditProfileModal = false },
-      onSave = { name, phone, account, budget ->
-        onUpdateProfileDetails(name, phone, account, budget)
+      onSave = { name, phone, account ->
+        onUpdateProfileDetails(name, phone, account)
         Toast.makeText(context, "Profile details updated successfully", Toast.LENGTH_SHORT).show()
       }
     )
   }
 
-  // 2. Financial Situation Questionnaire Modal
-  if (showFinancialSituationModal) {
-    FinancialSituationModal(
-      initialProfile = financialProfile,
-      onDismiss = { showFinancialSituationModal = false },
-      onSaveProfile = { profile ->
-        onSaveFinancialProfile(profile)
-        Toast.makeText(context, "Financial situation updated! Safe-to-Spend adjusted.", Toast.LENGTH_SHORT).show()
-      }
-    )
-  }
-
-  // 3. Legal Documents Modal (Privacy Policy / Terms of Use)
+  // 2. Legal Documents Modal (Privacy Policy / Terms of Use)
   showLegalModal?.let { docType ->
     LegalTermsModal(
       documentType = docType,
@@ -954,47 +633,7 @@ fun ProfileSettingsScreen(
     )
   }
 
-  // 4. Change Bank Modal Dialog
-  if (showBankPickerModal) {
-    AlertDialog(
-      onDismissRequest = { showBankPickerModal = false },
-      title = { Text("Select Monitored Bank", fontWeight = FontWeight.Bold) },
-      text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          EthiopianBank.entries.forEach { bank ->
-            val isCurrent = bank == selectedBank
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (isCurrent) bank.primaryColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant)
-                .clickable {
-                  onSelectBank(bank)
-                  showBankPickerModal = false
-                }
-                .padding(12.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(bank.primaryColor))
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(bank.displayName, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal)
-              }
-              if (isCurrent) {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(18.dp))
-              }
-            }
-          }
-        }
-      },
-      confirmButton = {
-        TextButton(onClick = { showBankPickerModal = false }) { Text("Close") }
-      }
-    )
-  }
-
-  // 5. Confirm Clear Transactions Dialog
+  // 3. Confirm Clear Transactions Dialog
   if (showClearConfirmDialog) {
     AlertDialog(
       onDismissRequest = { showClearConfirmDialog = false },
@@ -1061,70 +700,5 @@ fun ProfileSettingsScreen(
         TextButton(onClick = { showLogoutConfirmDialog = false }) { Text("Cancel") }
       }
     )
-  }
-}
-
-@Composable
-private fun NotificationToggleRow(
-  title: String,
-  subtitle: String,
-  checked: Boolean,
-  onCheckedChange: (Boolean) -> Unit
-) {
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically
-  ) {
-    Column(modifier = Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-      Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Spacer(modifier = Modifier.width(12.dp))
-    Switch(
-      checked = checked,
-      onCheckedChange = onCheckedChange,
-      colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = InflowGreen)
-    )
-  }
-}
-
-@Composable
-private fun ThemeOptionCard(
-  title: String,
-  icon: ImageVector,
-  isSelected: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier
-) {
-  Box(
-    modifier = modifier
-      .clip(RoundedCornerShape(12.dp))
-      .background(if (isSelected) InflowGreen.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant)
-      .border(
-        width = 1.dp,
-        color = if (isSelected) InflowGreen else Color.Transparent,
-        shape = RoundedCornerShape(12.dp)
-      )
-      .clickable { onClick() }
-      .padding(vertical = 12.dp, horizontal = 8.dp)
-      .testTag("theme_option_${title.lowercase()}"),
-    contentAlignment = Alignment.Center
-  ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Icon(
-        imageVector = icon,
-        contentDescription = title,
-        tint = if (isSelected) InflowGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(20.dp)
-      )
-      Spacer(modifier = Modifier.height(4.dp))
-      Text(
-        text = title,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-        color = if (isSelected) InflowGreen else MaterialTheme.colorScheme.onSurfaceVariant
-      )
-    }
   }
 }

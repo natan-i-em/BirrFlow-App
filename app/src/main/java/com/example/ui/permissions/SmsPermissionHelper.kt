@@ -1,6 +1,7 @@
 package com.example.ui.permissions
 
 import android.Manifest
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,17 +44,21 @@ import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 
 /**
- * Accompanist permission helper for monitoring banking transaction SMS.
+ * Accompanist permission helper for monitoring banking transaction SMS and push notifications.
  */
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun rememberSmsPermissionsState(): MultiplePermissionsState {
-  return rememberMultiplePermissionsState(
-    permissions = listOf(
-      Manifest.permission.READ_SMS,
-      Manifest.permission.RECEIVE_SMS
-    )
-  )
+  val permissions = remember {
+    buildList {
+      add(Manifest.permission.READ_SMS)
+      add(Manifest.permission.RECEIVE_SMS)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        add(Manifest.permission.POST_NOTIFICATIONS)
+      }
+    }
+  }
+  return rememberMultiplePermissionsState(permissions = permissions)
 }
 
 @OptIn(ExperimentalPermissionsApi::class)
@@ -102,13 +108,13 @@ fun SmsPermissionCard(
 
           Column {
             Text(
-              text = if (allGranted) "SMS Live Monitoring Active" else "SMS Read Permission Required",
+              text = if (allGranted) "SMS & Notification Active" else "SMS & Notification Permission Required",
               style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
               color = if (allGranted) InflowGreen else PaletteWarmCream
             )
             Text(
-              text = "Tracking SMS from Sep 11, 2025 to Present",
+              text = "Tracking SMS and live transaction notifications",
               style = MaterialTheme.typography.bodySmall,
               color = PalettePeriwinkle
             )
@@ -119,7 +125,7 @@ fun SmsPermissionCard(
       if (!allGranted) {
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-          text = "BirrFlow automatically reads incoming bank messages from CBE, Telebirr, and other Ethiopian banks so you don't have to enter them manually.",
+          text = "BirrFlow automatically reads incoming bank messages and sends instant notifications for new transactions and budget alerts.",
           style = MaterialTheme.typography.bodySmall,
           color = PaletteWarmCream.copy(alpha = 0.85f),
           lineHeight = 18.sp
@@ -146,7 +152,7 @@ fun SmsPermissionCard(
         ) {
           Icon(Icons.Filled.MarkEmailRead, contentDescription = null, modifier = Modifier.size(16.dp))
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Enable Live SMS Monitoring", fontWeight = FontWeight.Bold)
+          Text("Enable Live SMS & Notifications", fontWeight = FontWeight.Bold)
         }
       }
     }

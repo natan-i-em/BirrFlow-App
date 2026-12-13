@@ -1,7 +1,6 @@
 package com.example.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -32,86 +31,47 @@ data class FinColors(
   val heatEmpty: Color
 )
 
-private val LightFin = FinColors(
-  inflow = Pine, outflow = Hibiscus, warning = Marigold,
-  inflowContainer = PineTint, outflowContainer = HibiscusTint, warningContainer = MarigoldTint,
-  heatGain = HeatGainLight, heatLoss = HeatLossLight, heatEmpty = CottonSunk
+private val BirrFlowFin = FinColors(
+  inflow = BrandGreen, outflow = BrandOutflowRed, warning = BrandGold,
+  inflowContainer = BrandGreenTint, outflowContainer = BrandOutflowRedTint, warningContainer = BrandGoldTint,
+  heatGain = HeatGainLight, heatLoss = HeatLossLight, heatEmpty = LightSurfaceVariant
 )
 
-private val DarkFin = FinColors(
-  inflow = PineLight, outflow = HibiscusLight, warning = MarigoldLight,
-  inflowContainer = PineDarkTint, outflowContainer = HibiscusDarkTint, warningContainer = MarigoldDarkTint,
-  heatGain = HeatGainDark, heatLoss = HeatLossDark, heatEmpty = NightSunk
-)
-
-val LocalFinColors = staticCompositionLocalOf { LightFin }
+val LocalFinColors = staticCompositionLocalOf { BirrFlowFin }
 
 val MaterialTheme.fin: FinColors
   @Composable @ReadOnlyComposable get() = LocalFinColors.current
 
-private val LightColorScheme = lightColorScheme(
-  primary = Pine,
+private val BirrFlowLightColorScheme = lightColorScheme(
+  primary = BrandGold,
   onPrimary = Color.White,
-  primaryContainer = PineTint,
-  onPrimaryContainer = OnPineTint,
-  secondary = Marigold,
-  onSecondary = Ink,
-  secondaryContainer = MarigoldTint,
-  onSecondaryContainer = OnMarigoldTint,
-  tertiary = Hibiscus,
+  primaryContainer = BrandGoldTint,
+  onPrimaryContainer = LightTextPrimary,
+  secondary = BrandNavy,
+  onSecondary = Color.White,
+  secondaryContainer = LightSurfaceVariant,
+  onSecondaryContainer = LightTextPrimary,
+  tertiary = BrandGreen,
   onTertiary = Color.White,
-  tertiaryContainer = HibiscusTint,
-  onTertiaryContainer = OnHibiscusTint,
-  background = Cotton,
-  onBackground = Ink,
-  surface = CottonRaised,
-  onSurface = Ink,
-  surfaceVariant = CottonSunk,
-  onSurfaceVariant = InkSoft,
-  outline = Color(0xFFCBD5E1),
-  outlineVariant = Line,
-  error = Hibiscus,
+  tertiaryContainer = BrandGreenTint,
+  onTertiaryContainer = BrandGreen,
+  background = LightBackground,
+  onBackground = LightTextPrimary,
+  surface = LightSurface,
+  onSurface = LightTextPrimary,
+  surfaceVariant = LightSurfaceVariant,
+  onSurfaceVariant = LightTextSecondary,
+  outline = LightHairline,
+  outlineVariant = LightHairline,
+  error = BrandOutflowRed,
   onError = Color.White,
-  // Requires Material3 1.2+. Delete these five lines if your version doesn't have them.
-  surfaceContainerLowest = CottonRaised,
-  surfaceContainerLow = CottonRaised,
-  surfaceContainer = CottonRaised,
-  surfaceContainerHigh = CottonRaised,
-  surfaceContainerHighest = CottonRaised
+  surfaceContainerLowest = LightSurface,
+  surfaceContainerLow = LightSurface,
+  surfaceContainer = LightSurface,
+  surfaceContainerHigh = LightSurfaceVariant,
+  surfaceContainerHighest = LightSurfaceVariant
 )
 
-private val DarkColorScheme = darkColorScheme(
-  primary = PineLight,
-  onPrimary = Color(0xFF06241A),
-  primaryContainer = PineDarkTint,
-  onPrimaryContainer = Color(0xFFC8F0DC),
-  secondary = MarigoldLight,
-  onSecondary = Color(0xFF2E2000),
-  secondaryContainer = MarigoldDarkTint,
-  onSecondaryContainer = Color(0xFFFBE2A6),
-  tertiary = HibiscusLight,
-  onTertiary = Color(0xFF3B0A15),
-  tertiaryContainer = HibiscusDarkTint,
-  onTertiaryContainer = Color(0xFFFBCBD3),
-  background = Night,
-  onBackground = Chalk,
-  surface = Night,
-  onSurface = Chalk,
-  surfaceVariant = NightRaised,
-  onSurfaceVariant = ChalkSoft,
-  outline = Color(0xFF5E7268),
-  outlineVariant = NightLine,
-  error = HibiscusLight,
-  onError = Color(0xFF3B0A15),
-  surfaceContainerLowest = NightSunk,
-  surfaceContainerLow = NightRaised,
-  surfaceContainer = NightRaised,
-  surfaceContainerHigh = NightRaised,
-  surfaceContainerHighest = NightRaised
-)
-
-// Radii follow hierarchy instead of one radius everywhere:
-// small controls are tight, the hero balance card is generous, sheets are the roundest.
 private val AppShapes = Shapes(
   extraSmall = RoundedCornerShape(4.dp),   // tags, heatmap cells
   small = RoundedCornerShape(8.dp),        // chips, inputs
@@ -125,22 +85,19 @@ fun FinCfoTheme(
   darkTheme: Boolean = false,
   content: @Composable () -> Unit
 ) {
-  val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-  val fin = if (darkTheme) DarkFin else LightFin
-
   val view = LocalView.current
   if (!view.isInEditMode) {
     SideEffect {
       val window = (view.context as? Activity)?.window
       if (window != null) {
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
       }
     }
   }
 
-  CompositionLocalProvider(LocalFinColors provides fin) {
+  CompositionLocalProvider(LocalFinColors provides BirrFlowFin) {
     MaterialTheme(
-      colorScheme = colorScheme,
+      colorScheme = BirrFlowLightColorScheme,
       typography = AppTypography,
       shapes = AppShapes,
       content = content

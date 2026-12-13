@@ -128,27 +128,27 @@ fun LegalTermsModal(
           if (isPrivacy) {
             LegalSectionCard(
               title = "1. Zero-Retention On-Device SMS Processing",
-              body = "BirrFlow operates on a privacy-first, on-device architecture. When you grant SMS permission to synchronize your bank messages (Commercial Bank of Ethiopia, Telebirr, Awash, Bank of Abyssinia, M-Pesa), the parser operates entirely in local memory on your phone. Raw SMS messages are never uploaded to remote ad networks or sold to third parties."
+              body = "Pecuno operates on a privacy-first, on-device architecture. When you grant SMS permission to synchronize your bank messages (Commercial Bank of Ethiopia, Telebirr, Awash, Bank of Abyssinia, M-Pesa), the parser operates entirely in local memory on your phone. Raw SMS messages are never uploaded to remote ad networks or sold to third parties."
             )
 
             LegalSectionCard(
               title = "2. Banking Credentials & PIN Protection",
-              body = "BirrFlow never asks for, records, intercepts, or transmits your bank passwords, ATM PINs, mobile banking passwords, or One-Time Passwords (OTPs). SMS messages containing OTPs or verification codes are explicitly filtered and discarded."
+              body = "Pecuno never asks for, records, intercepts, or transmits your bank passwords, ATM PINs, mobile banking passwords, or One-Time Passwords (OTPs). SMS messages containing OTPs or verification codes are explicitly filtered and discarded."
             )
 
             LegalSectionCard(
               title = "3. Google Gemini AI CFO Privacy",
-              body = "When you request strategic financial reports or chat with your AI CFO, BirrFlow transmits only high-level, anonymized numerical telemetry (aggregated cashflow, category breakdown percentages, and safe spending limits). Your private contact list, government ID, and sensitive metadata remain confidential."
+              body = "When you request strategic financial reports or chat with your AI CFO, Pecuno transmits high-level numerical telemetry (aggregated cashflow, category breakdown percentages, and safe spending limits) to Google Gemini AI to generate insights. Your private contact list, government ID, and sensitive metadata remain confidential."
             )
 
             LegalSectionCard(
               title = "4. Digital Receipt Verification Security",
-              body = "When you share a CBE or Telebirr web receipt URL (e.g. apps.cbe.com.et or mbreciept.cbe.com.et), the scraper connects directly to the official banking portal to extract the merchant narrative reason. Connections use strict TLS validation to prevent tampering."
+              body = "When you share or scan a CBE, Telebirr, or Awash web receipt URL (e.g. apps.cbe.com.et or mbreciept.cbe.com.et), Pecuno verifies the receipt URL using Links.et and official banking portals to extract the merchant narrative reason. Connections use strict TLS validation to prevent tampering."
             )
 
             LegalSectionCard(
               title = "5. Complete Data Ownership & Erasure",
-              body = "You retain 100% ownership of your financial records. You can purge all cached transactions, reset your financial questionnaire, or wipe all app data at any moment directly from the Profile & Settings menu."
+              body = "You retain 100% ownership of your financial records. You can purge all cached transactions, reset your financial questionnaire, or wipe all app data at any moment directly from the Settings menu."
             )
           } else {
             LegalSectionCard(

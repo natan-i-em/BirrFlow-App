@@ -26,4 +26,13 @@ object SettingKeys {
   const val NOTIF_TRANSACTIONS = "notif_transactions"
   const val NOTIF_DAILY_REMINDER = "notif_daily_reminder"
   const val NOTIF_PRESERVATION = "notif_preservation"
+  const val BUDGET_ITEMS_JSON = "budget_items_json"
+  const val GOAL_ITEMS_JSON = "goal_items_json"
+  const val APP_LANGUAGE = "app_language" // "en", "am"
+  const val FIRST_LAUNCH_TIMESTAMP = "first_launch_timestamp"
+  const val IS_PRO_SUBSCRIBED = "is_pro_subscribed"
+  const val PRO_EXPIRATION_TIMESTAMP = "pro_expiration_timestamp"
+  const val PAYMENT_RECEIPT_STATUS = "payment_receipt_status"
+  const val PAYMENT_RECEIPT_URI = "payment_receipt_uri"
+  const val SELECTED_PRO_PLAN = "selected_pro_plan"
 }

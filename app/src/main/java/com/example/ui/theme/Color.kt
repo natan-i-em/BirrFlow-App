@@ -2,58 +2,64 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ── Direction: white cotton (netela) with pine-green ink and woven-border accents ──
-// One quiet base, one strong brand color (pine), marigold for attention, hibiscus for money leaving.
+// ────────────── Official BirrFlow Light Theme Brand Tokens ──────────────
+val LightBackground = Color(0xFFF8FAFC)     // Crisp Off-White Page Background
+val LightSurface = Color(0xFFFFFFFF)        // Pure White Surface Cards
+val LightSurfaceVariant = Color(0xFFF1F5F9) // Light Slate Input Container
+val LightTextPrimary = Color(0xFF0F172A)    // Deep Charcoal Primary Text
+val LightTextSecondary = Color(0xFF475569)  // Slate Secondary Copy
+val LightHairline = Color(0xFFE2E8F0)       // Subtle Hairline Borders
 
-// Light: cotton base
-val Cotton = Color(0xFFF5F7F4)          // page background (cool white, not cream)
-val CottonRaised = Color(0xFFFFFFFF)    // cards, sheets
-val CottonSunk = Color(0xFFE9EEEA)      // inputs, empty heatmap days
-val Ink = Color(0xFF14231D)             // primary text (green-black)
-val InkSoft = Color(0xFF5B6B63)         // secondary text
-val Line = Color(0xFFD9E1DB)            // hairlines
+val BrandGold = Color(0xFFD4AF37)          // Premium Gold Primary Accent
+val BrandGoldTint = Color(0xFFFEF08A)      // Soft Gold Container
+val BrandNavy = Color(0xFF163B65)          // Trust Navy Header & Cards
+val BrandNavySurface = Color(0xFF1E293B)   // Dark Slate Secondary
+val BrandGreen = Color(0xFF16845B)         // Success Green Inflow
+val BrandGreenTint = Color(0xFFDCFCE7)     // Soft Green Container
+val BrandOutflowRed = Color(0xFFDC2626)    // Outflow & Alert Red
+val BrandOutflowRedTint = Color(0xFFFEE2E2)
 
-val Pine = Color(0xFF0F4D3A)            // brand / primary actions / money in
-val PineTint = Color(0xFFD3E8DD)
-val OnPineTint = Color(0xFF082A20)
+val BrandCharcoal = Color(0xFF0B0F14)
+val BrandIvory = LightTextPrimary
+val BrandLightGray = LightTextSecondary
 
-val Marigold = Color(0xFFE8A317)        // attention, fees, warnings
-val MarigoldTint = Color(0xFFFBE9BE)
-val OnMarigoldTint = Color(0xFF4A3300)
+// Legacy alias mappings for 100% theme consistency
+val InflowGreen = BrandGreen
+val OutflowRed = BrandOutflowRed
+val Marigold = BrandGold
+val MarigoldTint = BrandGoldTint
+val MarigoldLight = BrandGold
+val Pine = BrandGreen
+val PineTint = BrandGreenTint
+val PineLight = BrandGreen
+val Hibiscus = BrandOutflowRed
+val HibiscusTint = BrandOutflowRedTint
 
-val Hibiscus = Color(0xFFC2334D)        // money out
-val HibiscusTint = Color(0xFFF6D5DB)
-val OnHibiscusTint = Color(0xFF4A0E1A)
+val PaletteMidnight = LightTextPrimary
+val PaletteDeepNavy = LightSurface
+val PaletteSteelBlue = LightSurfaceVariant
+val PalettePeriwinkle = LightTextSecondary
+val PaletteWarmCream = LightTextPrimary
 
-// Dark: deep green-black, softened accents (no neon)
-val Night = Color(0xFF0D1512)
-val NightRaised = Color(0xFF16211C)
-val NightSunk = Color(0xFF0A100D)
-val NightLine = Color(0xFF2B3A33)
-val Chalk = Color(0xFFE8F0EA)
-val ChalkSoft = Color(0xFF9BAFA4)
+val Cotton = LightBackground
+val CottonRaised = LightSurface
+val CottonSunk = LightSurfaceVariant
+val Ink = LightTextPrimary
+val InkSoft = LightTextSecondary
+val Line = LightHairline
 
-val PineLight = Color(0xFF7FD1AA)
-val PineDarkTint = Color(0xFF1C3A2E)
-val MarigoldLight = Color(0xFFF2BD4A)
-val MarigoldDarkTint = Color(0xFF3D2E0A)
-val HibiscusLight = Color(0xFFF08497)
-val HibiscusDarkTint = Color(0xFF40161F)
+val Night = LightBackground
+val NightRaised = LightSurface
+val NightSunk = LightSurfaceVariant
+val NightLine = LightHairline
+val Chalk = LightTextPrimary
+val ChalkSoft = LightTextSecondary
 
-// Heatmap ramps (weakest → strongest day)
-val HeatGainLight = listOf(Color(0xFFDDEDE4), Color(0xFFA8D2BC), Color(0xFF4F9A78), Color(0xFF0F4D3A))
-val HeatLossLight = listOf(Color(0xFFF7DCE1), Color(0xFFEBA5B2), Color(0xFFD8637A), Color(0xFFA5223B))
-val HeatGainDark = listOf(Color(0xFF1C3A2E), Color(0xFF2C6A50), Color(0xFF4FA47F), Color(0xFF8FE0B8))
-val HeatLossDark = listOf(Color(0xFF40161F), Color(0xFF7A2A3B), Color(0xFFB94A61), Color(0xFFF08497))
-
-// Modern High-Contrast Fintech Palette
-val InflowGreen = Color(0xFF10B981)
-val OutflowRed = Color(0xFFEF4444)
-val PaletteMidnight = Color(0xFF0F172A)
-val PaletteDeepNavy = Color(0xFF1E293B)
-val PaletteSteelBlue = Color(0xFF334155)
-val PalettePeriwinkle = Color(0xFF94A3B8)
-val PaletteWarmCream = Color(0xFFF8FAFC)
+// Heatmap ramps
+val HeatGainLight = listOf(Color(0xFFDCFCE7), Color(0xFF86EFAC), Color(0xFF22C55E), Color(0xFF15803D))
+val HeatLossLight = listOf(Color(0xFFFEE2E2), Color(0xFFFCA5A5), Color(0xFFEF4444), Color(0xFFB91C1C))
+val HeatGainDark = HeatGainLight
+val HeatLossDark = HeatLossLight
 
 // Ethiopian bank brand colors (unchanged)
 val CbePurple = Color(0xFF68297A)

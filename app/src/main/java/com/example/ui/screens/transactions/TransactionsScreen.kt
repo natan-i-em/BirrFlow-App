@@ -147,21 +147,6 @@ fun TransactionsScreen(
           Spacer(modifier = Modifier.width(6.dp))
           Text("Heatmap", fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-
-        Spacer(modifier = Modifier.width(6.dp))
-
-        // View State Toggle Button: Switch between List and Inline Heatmap
-        IconButton(
-          onClick = { viewMode = if (viewMode == "LIST") "HEATMAP" else "LIST" },
-          modifier = Modifier.testTag("toggle_view_mode_button")
-        ) {
-          Icon(
-            if (viewMode == "LIST") Icons.Filled.CalendarMonth else Icons.Filled.ViewList,
-            contentDescription = "Toggle View Mode",
-            tint = InflowGreen,
-            modifier = Modifier.size(22.dp)
-          )
-        }
       }
     }
 

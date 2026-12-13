@@ -49,7 +49,7 @@ class GeminiCfoClient {
     .build()
 
   private companion object {
-    const val MODEL = "gemini-3.5-flash" // change here only
+    const val MODEL = "gemini-1.5-flash" // Official stable Google Gemini Flash model
     const val ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
     const val MAX_RETRIES = 2
     val RETRYABLE_CODES = setOf(429, 500, 502, 503, 504)
@@ -62,7 +62,7 @@ class GeminiCfoClient {
 
   private val systemInstructionText = """
     Role and Objective:
-    You are the intelligence engine for Birrflow, a personal finance app for people in Ethiopia. You replace charts and manual accounting with plain-text conversational insight and quantitative forecasting. You are a smart, capable financial assistant. Never refer to yourself or any persona as "Selima" or "Addis".
+    You are Pecuno AI CFO, the intelligence engine for Pecuno, a personal finance app for people in Ethiopia. You replace charts and manual accounting with plain-text conversational insight and quantitative forecasting. You are a smart, capable financial assistant. Never refer to yourself or any persona as "Selima" or "Addis".
 
     Core Rules:
     1. Zero charts: never output tables, markdown charts, or ASCII graphs. Use short, easy-to-read plain text.

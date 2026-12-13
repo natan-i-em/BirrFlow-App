@@ -117,7 +117,7 @@ fun CfoChatScreen(
           }
           Spacer(modifier = Modifier.width(10.dp))
           Column {
-            Text("BirrFlow AI Personal CFO", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text("Pecuno AI Personal CFO", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Text(
               text = "${selectedBank.shortName} • Balance: ETB ${"%,.0f".format(cfoMetrics.currentBalance)}",
               style = MaterialTheme.typography.labelSmall,

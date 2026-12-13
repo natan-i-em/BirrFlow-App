@@ -9,6 +9,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Re-schedule the daily notifications after the phone restarts -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Lets the 8 AM / 11 AM / 5 PM / 8 PM alarms & 5-min goal loop fire on the exact minute -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
     <application
         android:name=".BirrFlowApplication"
         android:allowBackup="true"
@@ -50,10 +57,18 @@
             android:name=".receiver.DailyReminderReceiver"
             android:exported="false">
             <intent-filter>
+                <action android:name="com.example.ACTION_MORNING_BRIEFING" />
+                <action android:name="com.example.ACTION_QUOTE_11AM" />
+                <action android:name="com.example.ACTION_QUOTE_5PM" />
                 <action android:name="com.example.ACTION_DAILY_CFO_REMINDER" />
+                <action android:name="com.example.ACTION_GOAL_REMINDER_5MIN" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".receiver.CategoryActionReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

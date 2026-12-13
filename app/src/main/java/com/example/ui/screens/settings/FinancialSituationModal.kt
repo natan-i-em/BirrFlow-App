@@ -90,9 +90,11 @@ fun FinancialSituationModal(
   var monthlyIncomeStr by remember { mutableStateOf(if (initialProfile.monthlyIncome > 0) initialProfile.monthlyIncome.toInt().toString() else "") }
   var hasSideHustle by remember { mutableStateOf(initialProfile.hasSideHustle) }
   var sideHustleIncomeStr by remember { mutableStateOf(if (initialProfile.sideHustleIncome > 0) initialProfile.sideHustleIncome.toInt().toString() else "") }
+  var daysUntilNextIncomeStr by remember { mutableStateOf(initialProfile.daysUntilNextIncome.toString()) }
 
   var hasDebt by remember { mutableStateOf(initialProfile.hasDebt) }
   var debtTotalStr by remember { mutableStateOf(if (initialProfile.debtTotalAmount > 0) initialProfile.debtTotalAmount.toInt().toString() else "") }
+  var debtMonthlyStr by remember { mutableStateOf(if (initialProfile.debtMonthlyPayment > 0) initialProfile.debtMonthlyPayment.toInt().toString() else "") }
   var debtClassification by remember { mutableStateOf(initialProfile.debtClassification) }
   var debtUrgency by remember { mutableStateOf(initialProfile.debtUrgency) }
 
@@ -273,6 +275,18 @@ fun FinancialSituationModal(
                   )
                 }
               }
+
+              Spacer(modifier = Modifier.height(14.dp))
+              OutlinedTextField(
+                value = daysUntilNextIncomeStr,
+                onValueChange = { daysUntilNextIncomeStr = it.filter { ch -> ch.isDigit() } },
+                label = { Text("Days Until Next Income (Budget Horizon)") },
+                placeholder = { Text("30") },
+                supportingText = { Text("Irregular/Freelance? Use 30 days conservative default or enter expected days.") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+              )
             }
           }
 
@@ -315,6 +329,18 @@ fun FinancialSituationModal(
                     onValueChange = { debtTotalStr = it.filter { ch -> ch.isDigit() } },
                     label = { Text("Total Outstanding Debt (ETB)") },
                     placeholder = { Text("e.g. 50,000") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                  )
+
+                  Spacer(modifier = Modifier.height(12.dp))
+                  OutlinedTextField(
+                    value = debtMonthlyStr,
+                    onValueChange = { debtMonthlyStr = it.filter { ch -> ch.isDigit() } },
+                    label = { Text("Monthly Debt/Loan Repayment (ETB)") },
+                    placeholder = { Text("e.g. 5,000") },
+                    supportingText = { Text("Subtracted as a priority bill before calculating safe spend") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
@@ -541,6 +567,7 @@ fun FinancialSituationModal(
                   sideHustleIncome = sideHustleIncomeStr.toDoubleOrNull() ?: 0.0,
                   hasDebt = hasDebt,
                   debtTotalAmount = debtTotalStr.toDoubleOrNull() ?: 0.0,
+                  debtMonthlyPayment = debtMonthlyStr.toDoubleOrNull() ?: 0.0,
                   debtClassification = debtClassification,
                   debtUrgency = debtUrgency,
                   rentAmount = rentAmountStr.toDoubleOrNull() ?: 0.0,
@@ -553,6 +580,7 @@ fun FinancialSituationModal(
                   internetDueDay = internetDayStr.toIntOrNull()?.coerceIn(1, 31) ?: 20,
                   subscriptionAmount = subscriptionAmountStr.toDoubleOrNull() ?: 0.0,
                   subscriptionDueDay = subscriptionDayStr.toIntOrNull()?.coerceIn(1, 31) ?: 25,
+                  daysUntilNextIncome = daysUntilNextIncomeStr.toIntOrNull()?.coerceIn(1, 365) ?: 30,
                   primaryExpectation = primaryExpectation,
                   customGoalsNotes = customGoalsNotes
                 )

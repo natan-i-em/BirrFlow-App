@@ -60,15 +60,13 @@ fun ProfileEditModal(
   currentPhone: String,
   currentEmail: String,
   currentAccount: String?,
-  currentBudget: Double,
   selectedBank: EthiopianBank,
   onDismiss: () -> Unit,
-  onSave: (name: String, phone: String, account: String, budget: Double) -> Unit
+  onSave: (name: String, phone: String, account: String) -> Unit
 ) {
   var nameInput by remember { mutableStateOf(currentName) }
   var phoneInput by remember { mutableStateOf(currentPhone) }
   var accountInput by remember { mutableStateOf(currentAccount ?: "") }
-  var budgetInput by remember { mutableStateOf(currentBudget.toInt().toString()) }
 
   Dialog(
     onDismissRequest = onDismiss,
@@ -187,21 +185,6 @@ fun ProfileEditModal(
             shape = RoundedCornerShape(12.dp)
           )
 
-          // Monthly Target Budget
-          OutlinedTextField(
-            value = budgetInput,
-            onValueChange = { budgetInput = it.filter { ch -> ch.isDigit() } },
-            label = { Text("Monthly Budget Target (ETB)") },
-            placeholder = { Text("e.g. 25000") },
-            leadingIcon = { Icon(Icons.Filled.Money, contentDescription = null, tint = InflowGreen) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("edit_profile_budget_input"),
-            shape = RoundedCornerShape(12.dp)
-          )
-
           // Readonly Email Info Banner
           Box(
             modifier = Modifier
@@ -251,8 +234,7 @@ fun ProfileEditModal(
 
             Button(
               onClick = {
-                val budget = budgetInput.toDoubleOrNull() ?: currentBudget
-                onSave(nameInput.trim(), phoneInput.trim(), accountInput.trim(), budget)
+                onSave(nameInput.trim(), phoneInput.trim(), accountInput.trim())
                 onDismiss()
               },
               modifier = Modifier.weight(1.5f),

@@ -3,10 +3,11 @@ package com.example.ui.screens.onboarding
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,18 +16,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MarkEmailRead
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedButton
@@ -38,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,8 +50,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import com.example.model.EthiopianBank
 import com.example.ui.permissions.SmsPermissionCard
 import com.example.ui.permissions.rememberSmsPermissionsState
@@ -63,14 +61,18 @@ import com.example.ui.theme.PaletteSteelBlue
 import com.example.ui.theme.PaletteWarmCream
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 
+/**
+ * Onboarding no longer asks the user to pick a bank. The SMS scan covers every
+ * supported Ethiopian bank / mobile-money sender found on the device.
+ *
+ * onComplete(syncRealData): true = start scanning SMS, false = skip to dashboard.
+ */
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun OnboardingScreen(
-  onComplete: (bank: EthiopianBank, syncRealData: Boolean, customAccount: String?) -> Unit
+  onComplete: (syncRealData: Boolean) -> Unit
 ) {
   var currentStep by remember { mutableIntStateOf(1) }
-  var selectedBank by remember { mutableStateOf(EthiopianBank.CBE) }
-  var enteredAccountNumber by remember { mutableStateOf("") }
 
   // Accompanist Permissions integration
   val smsPermissionsState = rememberSmsPermissionsState()
@@ -115,28 +117,21 @@ fun OnboardingScreen(
           1 -> StepWelcome(
             onNext = { currentStep = 2 }
           )
-          2 -> StepSelectBank(
-            selectedBank = selectedBank,
-            accountNumber = enteredAccountNumber,
-            onAccountNumberChange = { enteredAccountNumber = it },
-            onBankSelected = { selectedBank = it },
+          2 -> StepScanAllBanks(
             onNext = { currentStep = 3 }
           )
           3 -> StepSmsSetup(
-            selectedBank = selectedBank,
             permissionsState = smsPermissionsState,
             onStartRealSync = {
-              val customAcc = enteredAccountNumber.trim().takeIf { it.isNotBlank() }
               if (smsPermissionsState.allPermissionsGranted) {
-                onComplete(selectedBank, true, customAcc)
+                onComplete(true)
               } else {
                 smsPermissionsState.launchMultiplePermissionRequest()
-                onComplete(selectedBank, true, customAcc)
+                onComplete(true)
               }
             },
             onSkipToDashboard = {
-              val customAcc = enteredAccountNumber.trim().takeIf { it.isNotBlank() }
-              onComplete(selectedBank, false, customAcc)
+              onComplete(false)
             }
           )
         }
@@ -162,14 +157,14 @@ private fun StepWelcome(onNext: () -> Unit) {
         modifier = Modifier
           .size(90.dp)
           .clip(CircleShape)
-          .background(PaletteDeepNavy)
-          .border(2.dp, PaletteSteelBlue, CircleShape),
+          .background(MaterialTheme.colorScheme.surface)
+          .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
         contentAlignment = Alignment.Center
       ) {
         Icon(
           Icons.Filled.AccountBalance,
-          contentDescription = "BirrFlow Crest",
-          tint = PaletteWarmCream,
+          contentDescription = "Pecuno Crest",
+          tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(46.dp)
         )
       }
@@ -177,11 +172,11 @@ private fun StepWelcome(onNext: () -> Unit) {
       Spacer(modifier = Modifier.height(24.dp))
 
       Text(
-        text = "BirrFlow Personal CFO",
+        text = "Pecuno Personal CFO",
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.ExtraBold,
         textAlign = TextAlign.Center,
-        color = PaletteWarmCream
+        color = MaterialTheme.colorScheme.onSurface
       )
 
       Spacer(modifier = Modifier.height(8.dp))
@@ -189,7 +184,7 @@ private fun StepWelcome(onNext: () -> Unit) {
       Text(
         text = "Automated financial intelligence for Ethiopian Banking. Zero manual transaction entry.",
         style = MaterialTheme.typography.bodyMedium,
-        color = PalettePeriwinkle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
       )
 
@@ -199,8 +194,8 @@ private fun StepWelcome(onNext: () -> Unit) {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FeaturePill(
           icon = Icons.Filled.MarkEmailRead,
-          title = "Real SMS Banking Ingestion",
-          description = "Fetches CBE, Telebirr & bank messages starting from Sep 11, 2025."
+          title = "All Your Banks, Automatically",
+          description = "Finds messages from every Ethiopian bank and Telebirr on your phone, starting from Sep 11, 2025."
         )
         FeaturePill(
           icon = Icons.Filled.Link,
@@ -228,8 +223,8 @@ private fun StepWelcome(onNext: () -> Unit) {
         .testTag("onboarding_get_started_button"),
       shape = RoundedCornerShape(16.dp),
       colors = ButtonDefaults.elevatedButtonColors(
-        containerColor = PaletteSteelBlue,
-        contentColor = PaletteWarmCream
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = Color.White
       )
     ) {
       Text("Get Started", fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -239,72 +234,99 @@ private fun StepWelcome(onNext: () -> Unit) {
   }
 }
 
+/** Step 2: replaces the old "Select Primary Bank" step. Nothing to choose, just explains the scan. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StepSelectBank(
-  selectedBank: EthiopianBank,
-  accountNumber: String,
-  onAccountNumberChange: (String) -> Unit,
-  onBankSelected: (EthiopianBank) -> Unit,
-  onNext: () -> Unit
-) {
+private fun StepScanAllBanks(onNext: () -> Unit) {
   Column(
     modifier = Modifier.fillMaxSize(),
     horizontalAlignment = Alignment.CenterHorizontally
   ) {
-    Text(
-      text = "Select Primary Bank",
-      style = MaterialTheme.typography.headlineSmall,
-      fontWeight = FontWeight.Bold,
-      textAlign = TextAlign.Center,
-      color = PaletteWarmCream
-    )
-
-    Spacer(modifier = Modifier.height(6.dp))
-
-    Text(
-      text = "BirrFlow will filter and backup transactions for your selected financial provider.",
-      style = MaterialTheme.typography.bodyMedium,
-      color = PalettePeriwinkle,
-      textAlign = TextAlign.Center
-    )
-
-    Spacer(modifier = Modifier.height(14.dp))
-
-    LazyColumn(
+    Column(
       modifier = Modifier
         .weight(1f)
-        .fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(10.dp)
+        .fillMaxWidth()
+        .verticalScroll(rememberScrollState()),
+      horizontalAlignment = Alignment.CenterHorizontally
     ) {
-      items(EthiopianBank.entries) { bank ->
-        val isSelected = selectedBank == bank
-        BankCard(
-          bank = bank,
-          isSelected = isSelected,
-          onSelect = { onBankSelected(bank) }
+      Box(
+        modifier = Modifier
+          .size(76.dp)
+          .clip(CircleShape)
+          .background(MaterialTheme.colorScheme.surface)
+          .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+        contentAlignment = Alignment.Center
+      ) {
+        Icon(
+          Icons.Filled.Search,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(38.dp)
         )
       }
+
+      Spacer(modifier = Modifier.height(20.dp))
+
+      Text(
+        text = "We Scan All Your Banks",
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurface
+      )
+
+      Spacer(modifier = Modifier.height(8.dp))
+
+      Text(
+        text = "No need to choose a bank. Pecuno reads through your SMS inbox, finds every financial message from any Ethiopian bank or mobile money service on this phone, and scans them all.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center
+      )
+
+      Spacer(modifier = Modifier.height(20.dp))
+
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        FeaturePill(
+          icon = Icons.Filled.AccountBalance,
+          title = "Every bank, one place",
+          description = "All the banks that texted this phone are combined into a single picture of your money."
+        )
+        FeaturePill(
+          icon = Icons.Filled.Security,
+          title = "Financial messages only",
+          description = "Bank and mobile-money messages are picked out. Chats with friends and family are not used."
+        )
+        FeaturePill(
+          icon = Icons.Filled.MarkEmailRead,
+          title = "Full history in one scan",
+          description = "Everything from Sep 11, 2025 up to today is imported at once."
+        )
+      }
+
+      Spacer(modifier = Modifier.height(20.dp))
+
+      Text(
+        text = "Banks we recognize",
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface
+      )
+
+      Spacer(modifier = Modifier.height(10.dp))
+
+      FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        EthiopianBank.entries.forEach { bank ->
+          BankChip(bank)
+        }
+      }
+
+      Spacer(modifier = Modifier.height(12.dp))
     }
-
-    Spacer(modifier = Modifier.height(10.dp))
-
-    OutlinedTextField(
-      value = accountNumber,
-      onValueChange = onAccountNumberChange,
-      label = { Text("Bank Account Number (Optional)", color = PaletteWarmCream, fontSize = 12.sp) },
-      placeholder = { Text("e.g. 1000123456789 (or auto-detect from SMS)", fontSize = 12.sp, color = PalettePeriwinkle.copy(alpha = 0.6f)) },
-      singleLine = true,
-      modifier = Modifier.fillMaxWidth(),
-      colors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = InflowGreen,
-        unfocusedBorderColor = PaletteSteelBlue.copy(alpha = 0.6f),
-        focusedTextColor = PaletteWarmCream,
-        unfocusedTextColor = PaletteWarmCream,
-        focusedContainerColor = PaletteDeepNavy.copy(alpha = 0.5f),
-        unfocusedContainerColor = PaletteDeepNavy.copy(alpha = 0.5f)
-      ),
-      shape = RoundedCornerShape(12.dp)
-    )
 
     Spacer(modifier = Modifier.height(12.dp))
 
@@ -316,11 +338,11 @@ private fun StepSelectBank(
         .testTag("onboarding_continue_bank_button"),
       shape = RoundedCornerShape(16.dp),
       colors = ButtonDefaults.elevatedButtonColors(
-        containerColor = PaletteSteelBlue,
-        contentColor = PaletteWarmCream
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = Color.White
       )
     ) {
-      Text("Continue with ${selectedBank.shortName}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+      Text("Continue", fontSize = 16.sp, fontWeight = FontWeight.Bold)
       Spacer(modifier = Modifier.width(8.dp))
       Icon(Icons.Filled.ChevronRight, contentDescription = null)
     }
@@ -330,7 +352,6 @@ private fun StepSelectBank(
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 private fun StepSmsSetup(
-  selectedBank: EthiopianBank,
   permissionsState: com.google.accompanist.permissions.MultiplePermissionsState,
   onStartRealSync: () -> Unit,
   onSkipToDashboard: () -> Unit
@@ -349,14 +370,14 @@ private fun StepSmsSetup(
         modifier = Modifier
           .size(76.dp)
           .clip(CircleShape)
-          .background(PaletteDeepNavy)
-          .border(2.dp, PaletteSteelBlue, CircleShape),
+          .background(MaterialTheme.colorScheme.surface)
+          .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
         contentAlignment = Alignment.Center
       ) {
         Icon(
           Icons.Filled.Security,
           contentDescription = null,
-          tint = PaletteWarmCream,
+          tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(38.dp)
         )
       }
@@ -368,15 +389,15 @@ private fun StepSmsSetup(
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
-        color = PaletteWarmCream
+        color = MaterialTheme.colorScheme.onSurface
       )
 
       Spacer(modifier = Modifier.height(8.dp))
 
       Text(
-        text = "BirrFlow will scan your device SMS inbox for ${selectedBank.displayName} records from September 11, 2025 up to the present date.",
+        text = "Pecuno will scan your entire SMS inbox, find the financial messages from all Ethiopian banks and mobile money services available on this device, and process them from September 11, 2025 up to the present date.",
         style = MaterialTheme.typography.bodyMedium,
-        color = PalettePeriwinkle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
       )
 
@@ -401,13 +422,13 @@ private fun StepSmsSetup(
           .testTag("grant_sms_permission_button"),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.elevatedButtonColors(
-          containerColor = PaletteSteelBlue,
-          contentColor = PaletteWarmCream
+          containerColor = MaterialTheme.colorScheme.primary,
+          contentColor = Color.White
         )
       ) {
         Icon(Icons.Filled.MarkEmailRead, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Start SMS Sync (From Sep 11, 2025)", fontWeight = FontWeight.Bold)
+        Text("Scan All My Bank SMS", fontWeight = FontWeight.Bold)
       }
 
       OutlinedButton(
@@ -418,7 +439,7 @@ private fun StepSmsSetup(
           .testTag("skip_to_dashboard_button"),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.outlinedButtonColors(
-          contentColor = PalettePeriwinkle
+          contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
       ) {
         Text("Continue to Dashboard", fontWeight = FontWeight.SemiBold)
@@ -428,74 +449,28 @@ private fun StepSmsSetup(
 }
 
 @Composable
-private fun BankCard(
-  bank: EthiopianBank,
-  isSelected: Boolean,
-  onSelect: () -> Unit
-) {
-  Box(
+private fun BankChip(bank: EthiopianBank) {
+  Row(
     modifier = Modifier
-      .fillMaxWidth()
-      .clip(RoundedCornerShape(16.dp))
-      .background(if (isSelected) PaletteDeepNavy else PaletteMidnight)
-      .border(
-        width = if (isSelected) 2.dp else 1.dp,
-        color = if (isSelected) InflowGreen else PaletteSteelBlue,
-        shape = RoundedCornerShape(16.dp)
-      )
-      .clickable(onClick = onSelect)
-      .padding(14.dp)
+      .clip(RoundedCornerShape(20.dp))
+      .background(MaterialTheme.colorScheme.surface)
+      .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+      .padding(horizontal = 10.dp, vertical = 6.dp),
+    verticalAlignment = Alignment.CenterVertically
   ) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-          modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(bank.primaryColor),
-          contentAlignment = Alignment.Center
-        ) {
-          Text(
-            text = bank.shortName.take(3),
-            color = Color.White,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 12.sp
-          )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column {
-          Text(
-            text = bank.displayName,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = PaletteWarmCream
-          )
-          Text(
-            text = bank.description,
-            style = MaterialTheme.typography.bodySmall,
-            color = PalettePeriwinkle
-          )
-        }
-      }
-
-      if (isSelected) {
-        Box(
-          modifier = Modifier
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(InflowGreen),
-          contentAlignment = Alignment.Center
-        ) {
-          Icon(Icons.Filled.Check, contentDescription = "Selected", tint = PaletteMidnight, modifier = Modifier.size(16.dp))
-        }
-      }
-    }
+    Box(
+      modifier = Modifier
+        .size(10.dp)
+        .clip(CircleShape)
+        .background(bank.primaryColor)
+    )
+    Spacer(modifier = Modifier.width(6.dp))
+    Text(
+      text = bank.shortName,
+      color = MaterialTheme.colorScheme.onSurface,
+      fontWeight = FontWeight.SemiBold,
+      fontSize = 12.sp
+    )
   }
 }
 
@@ -509,8 +484,8 @@ private fun FeaturePill(
     modifier = Modifier
       .fillMaxWidth()
       .clip(RoundedCornerShape(14.dp))
-      .background(PaletteDeepNavy)
-      .border(1.dp, PaletteSteelBlue.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+      .background(MaterialTheme.colorScheme.surface)
+      .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
       .padding(12.dp),
     verticalAlignment = Alignment.CenterVertically
   ) {
@@ -518,7 +493,7 @@ private fun FeaturePill(
       modifier = Modifier
         .size(36.dp)
         .clip(CircleShape)
-        .background(PaletteSteelBlue.copy(alpha = 0.5f)),
+        .background(MaterialTheme.colorScheme.surfaceVariant),
       contentAlignment = Alignment.Center
     ) {
       Icon(icon, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(18.dp))
@@ -527,8 +502,8 @@ private fun FeaturePill(
     Spacer(modifier = Modifier.width(12.dp))
 
     Column {
-      Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PaletteWarmCream)
-      Text(text = description, style = MaterialTheme.typography.bodySmall, color = PalettePeriwinkle)
+      Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+      Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
 }

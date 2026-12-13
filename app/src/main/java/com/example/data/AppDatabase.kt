@@ -6,14 +6,19 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-  entities = [TransactionEntity::class, UserSettingEntity::class],
-  version = 3,
+  entities = [
+    TransactionEntity::class,
+    UserSettingEntity::class,
+    AppNotificationEntity::class
+  ],
+  version = 6,
   exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
   abstract fun transactionDao(): TransactionDao
   abstract fun userSettingDao(): UserSettingDao
+  abstract fun notificationDao(): AppNotificationDao
 
   companion object {
     @Volatile
@@ -25,9 +30,7 @@ abstract class AppDatabase : RoomDatabase() {
           context.applicationContext,
           AppDatabase::class.java,
           "birrflow_cfo.db"
-        )
-          .fallbackToDestructiveMigration(dropAllTables = true)
-          .build()
+        ).build()
         INSTANCE = instance
         instance
       }

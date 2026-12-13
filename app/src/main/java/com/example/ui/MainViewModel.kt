@@ -10,6 +10,8 @@ import com.example.ai.GeminiCfoClient
 import com.example.ai.PersonalCfoEngine
 import com.example.data.TransactionEntity
 import com.example.model.EthiopianBank
+import com.example.model.TransactionType
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,10 +20,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.example.model.TransactionType
 
 enum class FinNavTab(val label: String) {
   DASHBOARD("Dashboard"),
+  NOTIFICATIONS("Notifications"),
   TRANSACTIONS("Transactions"),
   BUDGET("Budget"),
   AI_CFO("Analytics"),
@@ -39,6 +41,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
   val allTransactions: StateFlow<List<TransactionEntity>> = repository.allTransactions
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  val allNotifications: StateFlow<List<com.example.data.AppNotificationEntity>> = repository.allNotifications
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  val unreadNotificationCount: StateFlow<Int> = repository.unreadNotificationCount
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+  private val _isBalanceVisible = MutableStateFlow(false)
+  val isBalanceVisible: StateFlow<Boolean> = _isBalanceVisible.asStateFlow()
+
+  fun toggleBalanceVisibility() {
+    _isBalanceVisible.value = !_isBalanceVisible.value
+  }
+
+  fun markNotificationAsRead(id: Long) {
+    viewModelScope.launch {
+      repository.markNotificationAsRead(id)
+    }
+  }
+
+  fun markAllNotificationsAsRead() {
+    viewModelScope.launch {
+      repository.markAllNotificationsAsRead()
+    }
+  }
+
+  fun clearAllNotifications() {
+    viewModelScope.launch {
+      repository.clearAllNotifications()
+    }
+  }
 
   val selectedBank: StateFlow<EthiopianBank> = repository.selectedBankFlow
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EthiopianBank.CBE)
@@ -64,6 +97,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   val themeMode: StateFlow<String> = repository.themeModeFlow
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "LIGHT")
 
+  val appLanguage: StateFlow<String> = repository.appLanguageFlow
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "en")
+
   val userName: StateFlow<String> = repository.userNameFlow
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
@@ -82,9 +118,143 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   val notifPreservation: StateFlow<Boolean> = repository.notifPreservationFlow
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+  val trialStatus: StateFlow<com.example.model.TrialStatus> = repository.trialStatusFlow
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.example.model.TrialStatus(state = com.example.model.SubscriptionPlanState.TRIAL_ACTIVE, daysRemaining = 14, isPro = false))
+
+  val pendingPaymentApprovals: StateFlow<List<com.example.model.PendingPaymentSubmission>> =
+    com.example.data.FirestoreSubscriptionRepository.observePendingPaymentApprovals()
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  val adminMetrics: StateFlow<com.example.model.AdminFirestoreMetrics> =
+    com.example.data.FirestoreSubscriptionRepository.observeAdminMetrics()
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.example.model.AdminFirestoreMetrics())
+
+  val customBudgets: StateFlow<List<com.example.model.BudgetItem>> = repository.customBudgetsFlow
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  val customGoals: StateFlow<List<com.example.model.GoalItem>> = repository.customGoalsFlow
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  fun addBudgetItem(item: com.example.model.BudgetItem) {
+    viewModelScope.launch {
+      val updated = customBudgets.value.filterNot { it.id == item.id } + item
+      repository.saveCustomBudgets(updated)
+    }
+  }
+
+  fun updateBudgetItem(item: com.example.model.BudgetItem) {
+    viewModelScope.launch {
+      val current = customBudgets.value.toMutableList()
+      val idx = current.indexOfFirst { it.id == item.id }
+      if (idx >= 0) {
+        current[idx] = item
+        repository.saveCustomBudgets(current)
+      }
+    }
+  }
+
+  fun deleteBudgetItem(id: String) {
+    viewModelScope.launch {
+      val updated = customBudgets.value.filterNot { it.id == id }
+      repository.saveCustomBudgets(updated)
+    }
+  }
+
+  fun addGoalItem(item: com.example.model.GoalItem) {
+    viewModelScope.launch {
+      val updated = customGoals.value.filterNot { it.id == item.id } + item
+      repository.saveCustomGoals(updated)
+    }
+  }
+
+  fun updateGoalProgress(id: String, addedAmount: Double) {
+    viewModelScope.launch {
+      val updated = customGoals.value.map {
+        if (it.id == id) it.copy(currentAmount = (it.currentAmount + addedAmount).coerceAtLeast(0.0)) else it
+      }
+      repository.saveCustomGoals(updated)
+    }
+  }
+
+  fun deleteGoalItem(id: String) {
+    viewModelScope.launch {
+      val updated = customGoals.value.filterNot { it.id == id }
+      repository.saveCustomGoals(updated)
+    }
+  }
+
+  fun checkBudgetPercentileAlerts(context: android.content.Context) {
+    viewModelScope.launch {
+      val txs = allTransactions.value
+      val budgets = customBudgets.value
+      for (b in budgets) {
+        val catSpend = txs.filter { b.matchesTransaction(it) }.sumOf { it.totalDeduction }
+
+        if (b.targetAmount > 0) {
+          val currentPct = ((catSpend / b.targetAmount) * 100.0).toInt()
+          if (currentPct >= b.alertPercentile) {
+            com.example.notification.BirrFlowNotificationManager.postBudgetPercentileAlert(
+              context = context,
+              categoryName = b.categoryName,
+              currentPercent = currentPct,
+              targetAmount = b.targetAmount,
+              currentSpend = catSpend
+            )
+          }
+        }
+      }
+    }
+  }
+
+  fun executeRolloverForBudget(context: android.content.Context, budgetId: String) {
+    viewModelScope.launch {
+      val b = customBudgets.value.find { it.id == budgetId } ?: return@launch
+      if (!b.isRolloverEnabled) return@launch
+
+      val currentMonthKey = java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date())
+      val txs = allTransactions.value
+      val catSpend = txs.filter { b.matchesTransaction(it, currentMonthKey) }.sumOf { it.totalDeduction }
+
+      val leftover = (b.targetAmount - catSpend).coerceAtLeast(0.0)
+      if (leftover > 0) {
+        if (b.rolloverDestination == "SAVINGS_GOAL") {
+          val goals = customGoals.value
+          if (goals.isNotEmpty()) {
+            val targetGoal = goals.first()
+            updateGoalProgress(targetGoal.id, leftover)
+          }
+        } else {
+          val updated = b.copy(rolledOverAmount = b.rolledOverAmount + leftover)
+          addBudgetItem(updated)
+        }
+
+        com.example.notification.BirrFlowNotificationManager.postRolloverLeftoverAlert(
+          context = context,
+          categoryName = b.categoryName,
+          leftoverAmount = leftover,
+          destination = b.rolloverDestination
+        )
+      }
+    }
+  }
+
+  fun checkMonthEndRollovers(context: android.content.Context) {
+    viewModelScope.launch {
+      val budgets = customBudgets.value.filter { it.isRolloverEnabled }
+      for (b in budgets) {
+        executeRolloverForBudget(context, b.id)
+      }
+    }
+  }
+
   // Derived CFO metrics factoring in declared recurring bills
   val cfoMetrics: StateFlow<CfoMetrics> = combine(allTransactions, monthlyBudget, financialProfile) { txList, budget, profile ->
-    PersonalCfoEngine.computeMetrics(txList, budget, profile.totalDeclaredBills)
+    PersonalCfoEngine.computeMetrics(
+      transactions = txList,
+      monthlyBudget = budget,
+      declaredLiabilities = profile.totalDeclaredBills,
+      daysUntilNextIncome = profile.daysUntilNextIncome
+    )
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PersonalCfoEngine.computeMetrics(emptyList()))
 
   // UI Navigation & Filters
@@ -124,7 +294,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     listOf(
       ChatMessage(
         sender = "model",
-        text = "Hello! I am your BirrFlow Live AI Personal CFO. I analyze your actual Ethiopian banking transactions from SMS and verified receipts starting from September 11, 2025. Ask me anything about your balance, transfer fees, counterparties, or budget runway!"
+        text = "Hello! I am your Pecuno Live AI Personal CFO. I analyze your actual Ethiopian banking transactions from SMS and verified receipts starting from September 11, 2025. Ask me anything about your balance, transfer fees, counterparties, or budget runway!"
       )
     )
   )
@@ -190,17 +360,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun submitPaymentReceipt(uri: String, planType: String) {
+    viewModelScope.launch {
+      repository.submitPaymentReceipt(uri, planType)
+      val uid = FirebaseAuth.getInstance().currentUser?.uid ?: userEmail.value.ifBlank { "guest" }
+      val name = userName.value.ifBlank { "BirrFlow User" }
+      com.example.data.FirestoreSubscriptionRepository.submitPaymentReceiptInFirestore(uid, userEmail.value, name, uri, planType)
+    }
+  }
+
+  fun activateProSubscription() {
+    viewModelScope.launch {
+      repository.activateProSubscription()
+    }
+  }
+
+  fun approveUserSubscription(userId: String, planType: String = "yearly") {
+    viewModelScope.launch {
+      com.example.data.FirestoreSubscriptionRepository.approveUserSubscriptionInFirestore(userId, planType)
+      if (userId == userEmail.value || userId == "usr_001" || userId == "usr_002") {
+        repository.activateProSubscription()
+      }
+    }
+  }
+
+  fun setAppLanguage(lang: String) {
+    viewModelScope.launch {
+      repository.setAppLanguage(lang)
+    }
+  }
+
   fun updateProfileDetails(
     name: String,
     phone: String,
-    accountNum: String,
-    budget: Double
+    accountNum: String
   ) {
     viewModelScope.launch {
       repository.setUserName(name)
       repository.setUserPhone(phone)
       repository.setAccountNumber(accountNum)
-      repository.setMonthlyBudget(budget)
     }
   }
 
@@ -225,6 +423,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   fun authenticateUser(email: String, name: String, avatarUrl: String?) {
     viewModelScope.launch {
       repository.setAuthenticated(true, email, name, avatarUrl)
+      val uid = FirebaseAuth.getInstance().currentUser?.uid ?: email
+      val restoreData = com.example.data.FirestoreSubscriptionRepository.syncUserProfileInFirestore(
+        uid = uid,
+        email = email,
+        name = name
+      )
+      if (restoreData.isExistingUser) {
+        // Automatically restore Onboarded state and Pro subscription so returning customers don't pay twice or re-onboard!
+        repository.setOnboarded(true)
+        if (restoreData.isPro) {
+          repository.activateProSubscription()
+        }
+      }
     }
   }
 
@@ -236,7 +447,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun completeOnboarding(bank: EthiopianBank, syncRealData: Boolean = true, customAccount: String? = null) {
+  fun completeOnboarding(bank: EthiopianBank = EthiopianBank.CBE, syncRealData: Boolean = true, customAccount: String? = null) {
     viewModelScope.launch {
       repository.setSelectedBank(bank)
       if (!customAccount.isNullOrBlank()) {
@@ -374,7 +585,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
       val summary = PersonalCfoEngine.formatSummaryForGemini(
         metrics = cfoMetrics.value,
         bankName = selectedBank.value.displayName,
-        transactions = allTransactions.value
+        transactions = allTransactions.value,
+        customBudgets = customBudgets.value,
+        customGoals = customGoals.value
       )
       val audit = geminiClient.generateCfoAudit(
         financialSummary = summary,
@@ -395,7 +608,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
       val summary = PersonalCfoEngine.formatSummaryForGemini(
         metrics = cfoMetrics.value,
         bankName = selectedBank.value.displayName,
-        transactions = allTransactions.value
+        transactions = allTransactions.value,
+        customBudgets = customBudgets.value,
+        customGoals = customGoals.value
       )
       val response = geminiClient.sendMultiTurnChat(
         history = _chatMessages.value,

@@ -38,9 +38,29 @@ enum class EthiopianBank(
     shortName = "Awash",
     primaryColor = Color(0xFF004B87),
     secondaryColor = Color(0xFFFDB913),
-    senderKeywords = listOf("awash", "awashbank", "awash-bank"),
+    senderKeywords = listOf("awash", "awashbank", "awash-bank", "8980"),
     description = "First private commercial bank in Ethiopia",
     sampleAccountNumber = "0132****49"
+  ),
+  ENAT(
+    id = "enat",
+    displayName = "Enat Bank",
+    shortName = "Enat",
+    primaryColor = Color(0xFFF58220),
+    secondaryColor = Color(0xFF006A4E),
+    senderKeywords = listOf("enat", "enatbank", "enat bank"),
+    description = "Private bank with a focus on women's banking",
+    sampleAccountNumber = "0721****3001"
+  ),
+  NIB(
+    id = "nib",
+    displayName = "Nib International Bank",
+    shortName = "NIB",
+    primaryColor = Color(0xFFF7941D),
+    secondaryColor = Color(0xFF1B3A6B),
+    senderKeywords = listOf("nib", "nibbank", "nibbanksc", "9698"),
+    description = "Private commercial bank (Nib International Bank)",
+    sampleAccountNumber = "****5137"
   ),
   BOA(
     id = "boa",
@@ -86,10 +106,17 @@ enum class EthiopianBank(
   companion object {
     fun fromId(id: String): EthiopianBank = entries.find { it.id.equals(id, ignoreCase = true) } ?: CBE
 
+    /**
+     * Short keywords (<= 3 chars: "cbe", "127", "889", "boa", "nib") only count on an EXACT match,
+     * otherwise they hit random text such as an amount "1,889.00" or the word "boat".
+     * Longer keywords match anywhere in the sender / message.
+     */
     fun matchesSender(senderOrContent: String): EthiopianBank? {
-      val lower = senderOrContent.lowercase()
+      val lower = senderOrContent.trim().lowercase()
       return entries.find { bank ->
-        bank.senderKeywords.any { keyword -> lower.contains(keyword) }
+        bank.senderKeywords.any { keyword ->
+          if (keyword.length <= 3) lower == keyword else lower.contains(keyword)
+        }
       }
     }
   }

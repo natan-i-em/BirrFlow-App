@@ -3,6 +3,7 @@ package com.example
 import android.app.Application
 import com.example.data.AppDatabase
 import com.example.data.TransactionRepository
+import com.example.notification.BirrFlowNotificationManager
 import com.example.parser.ReceiptScraperService
 import com.example.sync.SmsSyncManager
 
@@ -25,12 +26,14 @@ class BirrFlowApplication : Application() {
     instance = this
     database = AppDatabase.getDatabase(this)
     receiptScraperService = ReceiptScraperService(this)
-    repository = TransactionRepository(database.transactionDao(), database.userSettingDao())
+    repository = TransactionRepository(database.transactionDao(), database.userSettingDao(), database.notificationDao())
     smsSyncManager = SmsSyncManager(this, repository, receiptScraperService)
 
-    // Initialize notification channels & schedule 24h invitation reminder
-    com.example.notification.BirrFlowNotificationManager.initChannels(this)
-    com.example.notification.BirrFlowNotificationManager.scheduleDailyReminder(this)
+    // Create channels and schedule all daily notifications:
+    // 8 AM briefing, 11 AM quote, 5 PM quote, 8 PM report.
+    // Also cancels the old 5 AM and 11 PM alarms.
+    BirrFlowNotificationManager.initChannels(this)
+    BirrFlowNotificationManager.scheduleAll(this)
   }
 
   companion object {

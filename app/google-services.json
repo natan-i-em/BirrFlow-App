@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "580706321557",
+    "project_id": "birrflow-cfo",
+    "storage_bucket": "birrflow-cfo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:580706321557:android:0fcf587d7a33f287dcc79c",
+        "android_client_info": {
+          "package_name": "com.aistudio.birrflow.cfo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "580706321557-0t0jfcliqo5it7iic21k6ce9tuj01a52.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.birrflow.cfo",
+            "certificate_hash": "2a52d9380b22ece2fd7d444958887adc6b3f4a3f"
+          }
+        },
+        {
+          "client_id": "580706321557-it9ga21so30lhh4uso3i61huvn0r1urr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCXS9nuEYYHrMCkRQaFTT_kZu5t3jmiQDs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "580706321557-it9ga21so30lhh4uso3i61huvn0r1urr.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

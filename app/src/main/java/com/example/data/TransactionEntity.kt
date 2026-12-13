@@ -33,7 +33,7 @@ data class TransactionEntity(
   val receiptRef: String? = null,
   val receiptReason: String? = null,
   val isReceiptVerified: Boolean = false,
-  val category: String = TransactionCategory.OTHER.name,
+  val category: String = TransactionCategory.SHOPPING.name,
   val rawSms: String,
   val timestamp: Long = date
 ) {

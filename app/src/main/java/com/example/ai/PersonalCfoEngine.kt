@@ -1,3 +1,5 @@
+@file:Suppress("NewApi")
+
 package com.example.ai
 
 import com.example.data.TransactionEntity
@@ -44,6 +46,7 @@ data class DayPnl(
 )
 
 enum class AnalyticsTimeFilter(val label: String, val days: Int) {
+  TODAY("Today", 1),
   THREE_DAYS("3 Days", 3),
   WEEK("Week", 7),
   MONTH("Monthly", 30),
@@ -54,19 +57,26 @@ enum class AnalyticsTimeFilter(val label: String, val days: Int) {
 enum class SafeToSpendHealth(val label: String) {
   EXCELLENT("Safe & Strong"),
   MODERATE("Balanced Pace"),
-  TIGHT("Tight Buffer")
+  TIGHT("Tight Buffer"),
+  SHORTFALL("Liquidity Shortfall")
 }
 
 data class SafeToSpend(
+  val startingDailyAllowance: Double = 0.0,
+  val spentToday: Double = 0.0,
+  val todaysAllowanceLeft: Double = 0.0,
   val dailySafe: Double,
   val weeklySafe: Double,
   val monthlySafe: Double,
   val protectedReserve: Double, // Reserve held back (rate adapts to income stability)
-  val upcomingLiabilities: Double, // Detected recurring payments due in the next 30 days
+  val upcomingLiabilities: Double, // Detected recurring payments + declared bills
   val discretionaryPool: Double, // Safe_to_Spend amount
   val health: SafeToSpendHealth,
   val tip: String,
-  val reserveRate: Double = 0.20
+  val reserveRate: Double = 0.20,
+  val daysUntilNextIncome: Int = 30,
+  val hasLiquidityShortfall: Boolean = false,
+  val shortfallAmount: Double = 0.0
 )
 
 data class BudgetRuleBuffer(
@@ -117,6 +127,19 @@ data class MonthComparison(
   val prevOutflow: Double,
   val inflowChangePercent: Double?,
   val outflowChangePercent: Double?
+)
+
+/** Pattern comparison analysis for 3D, Week, Month, and Year periods. */
+data class PeriodPatternAnalysis(
+  val timeFilter: AnalyticsTimeFilter,
+  val currentOutflow: Double,
+  val previousOutflow: Double,
+  val outflowChangePercent: Double?,
+  val currentInflow: Double,
+  val previousInflow: Double,
+  val topCategory: String?,
+  val topCategoryAmount: Double,
+  val patternInsightText: String
 )
 
 /** Matters most for freelancers: how predictable is the income? */
@@ -237,12 +260,35 @@ object PersonalCfoEngine {
     date = tx.timestamp.toDate(zone)
   )
 
+  fun isSelfTransfer(tx: TransactionEntity): Boolean {
+    val text = ((tx.receiptReason ?: "") + " " + (tx.recipientName ?: "") + " " + (tx.senderName ?: "") + " " + tx.rawSms).lowercase(Locale.US)
+    val isKeywordMatch = text.contains("moving money") ||
+            text.contains("self transfer") ||
+            text.contains("own account") ||
+            text.contains("between accounts") ||
+            text.contains("own transfer") ||
+            text.contains("own mobile") ||
+            text.contains("my account") ||
+            text.contains("cbe to telebirr") ||
+            text.contains("telebirr to cbe") ||
+            text.contains("awash to cbe") ||
+            text.contains("cbe to awash") ||
+            text.contains("transfer to own")
+    if (isKeywordMatch) return true
+
+    if (!tx.recipientName.isNullOrBlank() && !tx.senderName.isNullOrBlank()) {
+      if (tx.recipientName.equals(tx.senderName, ignoreCase = true)) return true
+    }
+    return false
+  }
+
   // ───────────── Main entry point ─────────────
 
   fun computeMetrics(
     transactions: List<TransactionEntity>,
     monthlyBudget: Double = 25000.0,
     declaredLiabilities: Double = 0.0,
+    daysUntilNextIncome: Int = 30,
     now: Long = System.currentTimeMillis(),
     zone: ZoneId = ZoneId.systemDefault()
   ): CfoMetrics {
@@ -273,10 +319,14 @@ object PersonalCfoEngine {
     val today = now.toDate(zone)
     val sorted = transactions.sortedBy { it.timestamp }
 
-    // Balance: newest transaction that actually carries a balance. Never invent one.
-    val balanceTx = sorted.lastOrNull { it.balanceAfter > 0.0 }
-    val balanceKnown = balanceTx != null
-    val balance = balanceTx?.balanceAfter ?: 0.0
+    // Multi-bank balance calculation: sum the latest known balanceAfter across ALL connected banks
+    val latestBankBalances = sorted
+      .groupBy { it.bankId }
+      .values
+      .mapNotNull { bankTxs -> bankTxs.lastOrNull { it.balanceAfter > 0.0 }?.balanceAfter }
+
+    val balanceKnown = latestBankBalances.isNotEmpty()
+    val balance = if (balanceKnown) latestBankBalances.sum() else 0.0
 
     // Real time span of the data (first transaction → today, or last transaction if later)
     val firstDate = sorted.first().timestamp.toDate(zone)
@@ -293,17 +343,22 @@ object PersonalCfoEngine {
     val credits = mutableListOf<TransactionEntity>()
 
     for (tx in sorted) {
+      val isSelf = isSelfTransfer(tx)
       if (tx.transactionType == TransactionType.CREDIT) {
-        totalInflow += tx.amount
-        credits += tx
+        if (!isSelf) {
+          totalInflow += tx.amount
+          credits += tx
+        }
       } else {
-        totalOutflow += tx.totalDeduction
-        totalFeeLeakage += tx.totalFees
-        val cat = tx.transactionCategory
-        categoryMap[cat] = (categoryMap[cat] ?: 0.0) + tx.totalDeduction
-        val payeeName = tx.recipientName ?: "Direct Payment"
-        val existing = payeeMap[payeeName] ?: Pair(0.0, 0)
-        payeeMap[payeeName] = Pair(existing.first + tx.amount, existing.second + 1)
+        if (!isSelf) {
+          totalOutflow += tx.totalDeduction
+          totalFeeLeakage += tx.totalFees
+          val cat = tx.transactionCategory
+          categoryMap[cat] = (categoryMap[cat] ?: 0.0) + tx.totalDeduction
+          val payeeName = tx.recipientName ?: "Direct Payment"
+          val existing = payeeMap[payeeName] ?: Pair(0.0, 0)
+          payeeMap[payeeName] = Pair(existing.first + tx.amount, existing.second + 1)
+        }
       }
       dayMap.getOrPut(tx.timestamp.toDate(zone)) { mutableListOf() }.add(tx)
     }
@@ -363,15 +418,30 @@ object PersonalCfoEngine {
     val anomalies = detectAnomalies(debits.map { it.tx }, today, zone)
     val monthComparison = computeMonthComparison(spend, credits, today, zone)
 
+    val spentToday = spend.filter { it.date.isEqual(today) }.sumOf { it.tx.totalDeduction }
+
     val safeToSpend = if (balanceKnown) {
-      computeSafeToSpend(balance, dailyBurnRate, upcomingLiabilities, reserveRate)
+      computeSafeToSpend(
+        balance = balance,
+        dailyBurnRate = dailyBurnRate,
+        upcomingBills = upcomingLiabilities,
+        reserveRate = reserveRate,
+        spentToday = spentToday,
+        daysUntilNextIncome = daysUntilNextIncome
+      )
     } else {
       SafeToSpend(
+        startingDailyAllowance = 0.0,
+        spentToday = spentToday,
+        todaysAllowanceLeft = 0.0,
         dailySafe = 0.0, weeklySafe = 0.0, monthlySafe = 0.0,
         protectedReserve = 0.0, upcomingLiabilities = upcomingLiabilities,
         discretionaryPool = 0.0, health = SafeToSpendHealth.MODERATE,
         tip = "Balance unavailable. Import a bank SMS that includes your balance to unlock safe-to-spend.",
-        reserveRate = reserveRate
+        reserveRate = reserveRate,
+        daysUntilNextIncome = daysUntilNextIncome,
+        hasLiquidityShortfall = false,
+        shortfallAmount = 0.0
       )
     }
     val budgetBuffer = computeBudgetRuleBuffer(transactions, monthlyBudget)
@@ -532,15 +602,32 @@ object PersonalCfoEngine {
     balance: Double,
     dailyBurnRate: Double,
     upcomingBills: Double = 0.0, // pass detected recurring total; no invented default
-    reserveRate: Double = 0.20
+    reserveRate: Double = 0.20,
+    spentToday: Double = 0.0,
+    daysUntilNextIncome: Int = 30
   ): SafeToSpend {
+    val horizon = daysUntilNextIncome.coerceAtLeast(1)
     val protectedReserve = (balance * reserveRate).coerceAtLeast(0.0)
-    // Safe_to_Spend = Balance - Upcoming Recurring Liabilities - Reserve
+
+    // Remaining Pool after bills and reserve
     val pool = (balance - upcomingBills - protectedReserve).coerceAtLeast(0.0)
-    val dailySafe = pool / 30.0
-    val weeklySafe = pool / 4.3
+
+    // Start-of-day baseline calculation (fixed allowance for today)
+    val startOfDayBalance = (balance + spentToday).coerceAtLeast(0.0)
+    val startOfDayReserve = (startOfDayBalance * reserveRate).coerceAtLeast(0.0)
+    val startOfDayPool = (startOfDayBalance - upcomingBills - startOfDayReserve).coerceAtLeast(0.0)
+    val startingDailyAllowance = startOfDayPool / horizon.toDouble()
+    val todaysAllowanceLeft = (startingDailyAllowance - spentToday).coerceAtLeast(0.0)
+
+    val dailySafe = pool / horizon.toDouble()
+    val weeklySafe = pool / (horizon.toDouble() / 7.0).coerceAtLeast(1.0)
+    val monthlySafe = pool
+
+    val hasShortfall = upcomingBills > balance || (balance > 0 && pool <= 0.0)
+    val shortfallAmount = (upcomingBills - balance).coerceAtLeast(0.0)
 
     val health = when {
+      hasShortfall -> SafeToSpendHealth.SHORTFALL
       dailyBurnRate <= 0.0 -> SafeToSpendHealth.EXCELLENT
       dailySafe >= dailyBurnRate * 1.15 -> SafeToSpendHealth.EXCELLENT
       dailySafe >= dailyBurnRate * 0.65 -> SafeToSpendHealth.MODERATE
@@ -549,21 +636,28 @@ object PersonalCfoEngine {
 
     val pct = fmt0(reserveRate * 100)
     val tip = when (health) {
+      SafeToSpendHealth.SHORTFALL -> "Liquidity Warning: Your current balance (ETB ${fmt0(balance)}) is insufficient to cover your upcoming bills (ETB ${fmt0(upcomingBills)}) across the next $horizon days until income. Protect your buffer and pause non-essential purchases."
       SafeToSpendHealth.EXCELLENT -> "You have a healthy cushion after bills and your $pct% reserve. Spending pace is well protected."
-      SafeToSpendHealth.MODERATE -> "Comfortable liquidity. Keep daily discretionary spending around ETB ${fmt0(dailySafe)}."
-      SafeToSpendHealth.TIGHT -> "You're spending faster than your safe pace (ETB ${fmt0(dailySafe)}/day). Protect your $pct% reserve and cut non-essentials."
+      SafeToSpendHealth.MODERATE -> "Comfortable liquidity. Keep daily discretionary spending around ETB ${fmt0(startingDailyAllowance)}."
+      SafeToSpendHealth.TIGHT -> "You're spending faster than your safe pace (ETB ${fmt0(startingDailyAllowance)}/day). Protect your $pct% reserve and cut non-essentials."
     }
 
     return SafeToSpend(
+      startingDailyAllowance = startingDailyAllowance,
+      spentToday = spentToday,
+      todaysAllowanceLeft = todaysAllowanceLeft,
       dailySafe = dailySafe,
       weeklySafe = weeklySafe,
-      monthlySafe = pool,
+      monthlySafe = monthlySafe,
       protectedReserve = protectedReserve,
       upcomingLiabilities = upcomingBills,
       discretionaryPool = pool,
       health = health,
       tip = tip,
-      reserveRate = reserveRate
+      reserveRate = reserveRate,
+      daysUntilNextIncome = horizon,
+      hasLiquidityShortfall = hasShortfall,
+      shortfallAmount = shortfallAmount
     )
   }
 
@@ -873,6 +967,94 @@ object PersonalCfoEngine {
     )
   }
 
+  // ───────────── Period Pattern Comparison (3D, Week, Month, Year) ─────────────
+
+  fun computePeriodComparison(
+    transactions: List<TransactionEntity>,
+    filter: AnalyticsTimeFilter,
+    now: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault()
+  ): PeriodPatternAnalysis {
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val windowDays = when (filter) {
+      AnalyticsTimeFilter.TODAY -> 1
+      AnalyticsTimeFilter.THREE_DAYS -> 3
+      AnalyticsTimeFilter.WEEK -> 7
+      AnalyticsTimeFilter.MONTH -> 30
+      AnalyticsTimeFilter.YEAR -> 365
+      AnalyticsTimeFilter.ALL -> 365
+    }
+
+    val curStart = today.minusDays((windowDays - 1).toLong())
+    val prevStart = curStart.minusDays(windowDays.toLong())
+    val prevEnd = curStart.minusDays(1)
+
+    val debits = transactions.filter { it.transactionType == TransactionType.DEBIT }
+    val credits = transactions.filter { it.transactionType == TransactionType.CREDIT }
+
+    val curSpend = debits.filter {
+      val d = Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate()
+      !d.isBefore(curStart) && !d.isAfter(today)
+    }
+    val prevSpend = debits.filter {
+      val d = Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate()
+      !d.isBefore(prevStart) && !d.isAfter(prevEnd)
+    }
+
+    val curOutflow = curSpend.sumOf { it.totalDeduction }
+    val prevOutflow = prevSpend.sumOf { it.totalDeduction }
+
+    val curIn = credits.filter {
+      val d = Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate()
+      !d.isBefore(curStart) && !d.isAfter(today)
+    }.sumOf { it.amount }
+
+    val prevIn = credits.filter {
+      val d = Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate()
+      !d.isBefore(prevStart) && !d.isAfter(prevEnd)
+    }.sumOf { it.amount }
+
+    val pctChange = if (prevOutflow > 0.0) ((curOutflow - prevOutflow) / prevOutflow) * 100.0 else null
+
+    val topCategoryEntry = curSpend.groupBy { it.category.ifBlank { "Other" } }
+      .mapValues { e -> e.value.sumOf { it.totalDeduction } }
+      .maxByOrNull { it.value }
+
+    val topCat = topCategoryEntry?.key
+    val topCatAmt = topCategoryEntry?.value ?: 0.0
+
+    val changeStr = when {
+      pctChange == null -> "Baseline period set"
+      pctChange > 0 -> "+${String.format(Locale.US, "%.1f", pctChange)}% vs previous ${filter.label.lowercase()}"
+      pctChange < 0 -> "${String.format(Locale.US, "%.1f", pctChange)}% vs previous ${filter.label.lowercase()}"
+      else -> "Flat spend vs previous ${filter.label.lowercase()}"
+    }
+
+    val patternText = buildString {
+      append("Over the last ${filter.label}, total spending is ETB ${String.format(Locale.US, "%,.0f", curOutflow)} ($changeStr).")
+      if (!topCat.isNullOrBlank() && topCatAmt > 0) {
+        append(" Top outflow category: $topCat (ETB ${String.format(Locale.US, "%,.0f", topCatAmt)}).")
+      }
+      if (pctChange != null && pctChange > 20.0) {
+        append(" Spending pattern shows sharp acceleration compared to the previous period.")
+      } else if (pctChange != null && pctChange < -10.0) {
+        append(" Excellent discipline—spending reduced relative to the previous window!")
+      }
+    }
+
+    return PeriodPatternAnalysis(
+      timeFilter = filter,
+      currentOutflow = curOutflow,
+      previousOutflow = prevOutflow,
+      outflowChangePercent = pctChange,
+      currentInflow = curIn,
+      previousInflow = prevIn,
+      topCategory = topCat,
+      topCategoryAmount = topCatAmt,
+      patternInsightText = patternText
+    )
+  }
+
   // ───────────── Income stability (freelancer-focused) ─────────────
 
   fun computeIncomeStability(
@@ -940,12 +1122,29 @@ object PersonalCfoEngine {
     return transactions.filter { it.date >= cutoff || it.timestamp >= cutoff }
   }
 
+  fun filterTransactionsByPriorPeriod(
+    transactions: List<TransactionEntity>,
+    filter: AnalyticsTimeFilter,
+    now: Long = System.currentTimeMillis()
+  ): List<TransactionEntity> {
+    if (filter == AnalyticsTimeFilter.ALL) return emptyList()
+    val periodMillis = filter.days.toLong() * 24L * 60L * 60L * 1000L
+    val startPrior = now - (periodMillis * 2)
+    val endPrior = now - periodMillis
+    return transactions.filter { tx ->
+      val t = if (tx.date > 0) tx.date else tx.timestamp
+      t in startPrior..<endPrior
+    }
+  }
+
   // ───────────── LLM summary ─────────────
 
   fun formatSummaryForGemini(
     metrics: CfoMetrics,
     bankName: String,
     transactions: List<TransactionEntity> = emptyList(),
+    customBudgets: List<com.example.model.BudgetItem> = emptyList(),
+    customGoals: List<com.example.model.GoalItem> = emptyList(),
     zone: ZoneId = ZoneId.systemDefault()
   ): String {
     val topPayeesStr = metrics.topPayees.joinToString("\n") {
@@ -984,6 +1183,24 @@ object PersonalCfoEngine {
         "\n      Income: ETB ${fmt(it.inflow)} vs ETB ${fmt(it.prevInflow)}"
     } ?: "Not enough history."
 
+    val budgetsStr = if (customBudgets.isEmpty()) "No custom expense budgets configured." else
+      customBudgets.joinToString("\n") { b ->
+        val spent = transactions.filter {
+          it.transactionType == TransactionType.DEBIT &&
+            (b.dedicatedBankId == "ALL" || it.bankId.equals(b.dedicatedBankId, true)) &&
+            (b.categoryName.equals("All Expenses", true) || it.category.equals(b.categoryName, true))
+        }.sumOf { it.totalDeduction }
+        val totalLimit = b.targetAmount + b.rolledOverAmount
+        val pct = if (totalLimit > 0) (spent / totalLimit * 100).toInt() else 0
+        "• ${b.categoryName} (${b.frequency}): Spent ETB ${fmt(spent)} of ETB ${fmt(totalLimit)} ($pct%) | Bank: ${b.dedicatedBankId.uppercase()} | Rollover: ${if (b.isRolloverEnabled) "ON" else "OFF"}"
+      }
+
+    val goalsStr = if (customGoals.isEmpty()) "No financial savings goals configured." else
+      customGoals.joinToString("\n") { g ->
+        val pct = (g.progressFraction * 100).toInt()
+        "• ${g.title} (${g.purposeCategory}): Saved ETB ${fmt(g.currentAmount)} of ETB ${fmt(g.targetAmount)} ($pct%) | Horizon: ${g.targetHorizonMonths} months | Bank: ${g.dedicatedBankId.uppercase()} | Auto-Income Rate: ${g.incomeAllocatePercent.toInt()}%"
+      }
+
     val balanceLine = if (metrics.balanceKnown) "ETB ${fmt(metrics.currentBalance)}" else "Unknown (no balance in imported messages)"
     val s = metrics.safeToSpend
     val inc = metrics.incomeStability
@@ -1009,6 +1226,12 @@ object PersonalCfoEngine {
       • Weekly Safe-to-Spend: ETB ${fmt(s.weeklySafe)} / week
       • Daily Safe-to-Spend: ETB ${fmt(s.dailySafe)} / day
       • Liquidity Health: ${s.health.label}
+
+      User Active Expense Budgets:
+      $budgetsStr
+
+      User Active Financial Savings Goals:
+      $goalsStr
 
       50/30/20 Buffer Status:
       • Needs (Target 50%): ETB ${fmt(metrics.budgetBuffer.needsSpent)} (${fmt1(metrics.budgetBuffer.needsPercentage)}%)

@@ -1,15 +1,28 @@
 package com.example.data
 
 import com.example.model.EthiopianBank
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class TransactionRepository(
   private val transactionDao: TransactionDao,
-  private val userSettingDao: UserSettingDao
+  private val userSettingDao: UserSettingDao,
+  private val notificationDao: AppNotificationDao
 ) {
 
   val allTransactions: Flow<List<TransactionEntity>> = transactionDao.getAllTransactions()
+
+  val allNotifications: Flow<List<AppNotificationEntity>> = notificationDao.observeAllNotifications()
+
+  val unreadNotificationCount: Flow<Int> = notificationDao.observeUnreadCount()
+
+  suspend fun markNotificationAsRead(id: Long) = notificationDao.markAsRead(id)
+
+  suspend fun markAllNotificationsAsRead() = notificationDao.markAllAsRead()
+
+  suspend fun clearAllNotifications() = notificationDao.clearAll()
 
   val latestTransaction: Flow<TransactionEntity?> = transactionDao.getLatestTransaction()
 
@@ -89,6 +102,9 @@ class TransactionRepository(
   val themeModeFlow: Flow<String> = userSettingDao.getSettingFlow(SettingKeys.THEME_MODE)
     .map { it ?: "LIGHT" }
 
+  val appLanguageFlow: Flow<String> = userSettingDao.getSettingFlow(SettingKeys.APP_LANGUAGE)
+    .map { it ?: "en" }
+
   val userNameFlow: Flow<String> = userSettingDao.getSettingFlow(SettingKeys.USER_NAME)
     .map { it ?: "" }
 
@@ -98,6 +114,42 @@ class TransactionRepository(
   val financialProfileFlow: Flow<com.example.model.FinancialSituationProfile> =
     userSettingDao.getSettingFlow(SettingKeys.FINANCIAL_SITUATION_PROFILE)
       .map { com.example.model.FinancialSituationProfile.fromJson(it) }
+
+  val trialStatusFlow: Flow<com.example.model.TrialStatus> = combine(
+    userSettingDao.getSettingFlow(SettingKeys.FIRST_LAUNCH_TIMESTAMP),
+    userSettingDao.getSettingFlow(SettingKeys.IS_PRO_SUBSCRIBED),
+    userSettingDao.getSettingFlow(SettingKeys.PAYMENT_RECEIPT_STATUS),
+    userSettingDao.getSettingFlow(SettingKeys.PAYMENT_RECEIPT_URI),
+    userSettingDao.getSettingFlow(SettingKeys.SELECTED_PRO_PLAN)
+  ) { launchTimeStr, isProStr, receiptStatusStr, receiptUriStr, selectedPlanStr ->
+    val now = System.currentTimeMillis()
+    val launchTime = launchTimeStr?.toLongOrNull() ?: now
+
+    val isPro = isProStr == "true"
+    val daysElapsed = ((now - launchTime) / (1000L * 60 * 60 * 24)).toInt()
+    val daysRemaining = (14 - daysElapsed).coerceAtLeast(0)
+
+    val state = when {
+      isPro -> com.example.model.SubscriptionPlanState.PRO_ACTIVE
+      daysRemaining > 0 -> com.example.model.SubscriptionPlanState.TRIAL_ACTIVE
+      else -> com.example.model.SubscriptionPlanState.TRIAL_EXPIRED
+    }
+
+    val plan = selectedPlanStr ?: "monthly"
+    val isYearly = plan.contains("yearly", true) || plan.contains("annual", true)
+    val durationMs = if (isYearly) 365L * 24 * 60 * 60 * 1000L else 30L * 24 * 60 * 60 * 1000L
+
+    com.example.model.TrialStatus(
+      state = state,
+      daysRemaining = daysRemaining,
+      isPro = isPro,
+      receiptStatus = receiptStatusStr ?: "none",
+      receiptUri = receiptUriStr,
+      selectedPlan = plan,
+      proExpirationDate = now + durationMs,
+      proApprovedAt = now
+    )
+  }
 
   val notifTransactionsFlow: Flow<Boolean> =
     userSettingDao.getSettingFlow(SettingKeys.NOTIF_TRANSACTIONS)
@@ -111,12 +163,67 @@ class TransactionRepository(
     userSettingDao.getSettingFlow(SettingKeys.NOTIF_PRESERVATION)
       .map { it != "false" }
 
+  val customBudgetsFlow: Flow<List<com.example.model.BudgetItem>> =
+    userSettingDao.getSettingFlow(SettingKeys.BUDGET_ITEMS_JSON)
+      .map { jsonStr ->
+        if (jsonStr.isNullOrBlank()) emptyList()
+        else try {
+          val arr = org.json.JSONArray(jsonStr)
+          val list = mutableListOf<com.example.model.BudgetItem>()
+          for (i in 0 until arr.length()) {
+            com.example.model.BudgetItem.fromJson(arr.getString(i))?.let { list.add(it) }
+          }
+          list
+        } catch (_: Exception) { emptyList() }
+      }
+
+  val customGoalsFlow: Flow<List<com.example.model.GoalItem>> =
+    userSettingDao.getSettingFlow(SettingKeys.GOAL_ITEMS_JSON)
+      .map { jsonStr ->
+        if (jsonStr.isNullOrBlank()) emptyList()
+        else try {
+          val arr = org.json.JSONArray(jsonStr)
+          val list = mutableListOf<com.example.model.GoalItem>()
+          for (i in 0 until arr.length()) {
+            com.example.model.GoalItem.fromJson(arr.getString(i))?.let { list.add(it) }
+          }
+          list
+        } catch (_: Exception) { emptyList() }
+      }
+
+  suspend fun saveCustomBudgets(budgets: List<com.example.model.BudgetItem>) {
+    val arr = org.json.JSONArray()
+    budgets.forEach { arr.put(it.toJson()) }
+    userSettingDao.setSetting(UserSettingEntity(SettingKeys.BUDGET_ITEMS_JSON, arr.toString()))
+  }
+
+  suspend fun saveCustomGoals(goals: List<com.example.model.GoalItem>) {
+    val arr = org.json.JSONArray()
+    goals.forEach { arr.put(it.toJson()) }
+    userSettingDao.setSetting(UserSettingEntity(SettingKeys.GOAL_ITEMS_JSON, arr.toString()))
+  }
+
   suspend fun saveFinancialProfile(profile: com.example.model.FinancialSituationProfile) {
     userSettingDao.setSetting(UserSettingEntity(SettingKeys.FINANCIAL_SITUATION_PROFILE, profile.toJson()))
   }
 
   suspend fun setNotifSetting(key: String, enabled: Boolean) {
     userSettingDao.setSetting(UserSettingEntity(key, enabled.toString()))
+  }
+
+  suspend fun setAppLanguage(lang: String) {
+    userSettingDao.setSetting(UserSettingEntity(SettingKeys.APP_LANGUAGE, lang))
+  }
+
+  suspend fun submitPaymentReceipt(uri: String, planType: String) {
+    userSettingDao.setSetting(UserSettingEntity(SettingKeys.PAYMENT_RECEIPT_URI, uri))
+    userSettingDao.setSetting(UserSettingEntity(SettingKeys.PAYMENT_RECEIPT_STATUS, "pending_approval"))
+    userSettingDao.setSetting(UserSettingEntity(SettingKeys.SELECTED_PRO_PLAN, planType))
+  }
+
+  suspend fun activateProSubscription() {
+    userSettingDao.setSetting(UserSettingEntity(SettingKeys.IS_PRO_SUBSCRIBED, "true"))
+    userSettingDao.setSetting(UserSettingEntity(SettingKeys.PAYMENT_RECEIPT_STATUS, "approved"))
   }
 
   suspend fun setAuthenticated(
