@@ -1,6 +1,7 @@
 package com.example.ui.screens.onboarding
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -161,18 +164,18 @@ private fun StepWelcome(onNext: () -> Unit) {
           .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
         contentAlignment = Alignment.Center
       ) {
-        Icon(
-          Icons.Filled.AccountBalance,
-          contentDescription = "Pecuno Crest",
-          tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(46.dp)
+        Image(
+          painter = painterResource(com.example.R.drawable.dinar_coin),
+          contentDescription = "Dinar coin emblem",
+          contentScale = ContentScale.Fit,
+          modifier = Modifier.fillMaxSize().padding(5.dp)
         )
       }
 
       Spacer(modifier = Modifier.height(24.dp))
 
       Text(
-        text = "Pecuno Personal CFO",
+        text = "Dinar Personal CFO",
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.ExtraBold,
         textAlign = TextAlign.Center,
@@ -182,7 +185,7 @@ private fun StepWelcome(onNext: () -> Unit) {
       Spacer(modifier = Modifier.height(8.dp))
 
       Text(
-        text = "Automated financial intelligence for Ethiopian Banking. Zero manual transaction entry.",
+        text = "A clearer view of your money, across Ethiopian banks and mobile wallets.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
@@ -278,7 +281,7 @@ private fun StepScanAllBanks(onNext: () -> Unit) {
       Spacer(modifier = Modifier.height(8.dp))
 
       Text(
-        text = "No need to choose a bank. Pecuno reads through your SMS inbox, finds every financial message from any Ethiopian bank or mobile money service on this phone, and scans them all.",
+        text = "No need to choose a bank. Dinar reads your SMS inbox for transactions from supported Ethiopian banks and mobile wallets.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
@@ -395,7 +398,7 @@ private fun StepSmsSetup(
       Spacer(modifier = Modifier.height(8.dp))
 
       Text(
-        text = "Pecuno will scan your entire SMS inbox, find the financial messages from all Ethiopian banks and mobile money services available on this device, and process them from September 11, 2025 up to the present date.",
+        text = "Dinar scans this device's SMS inbox for bank and mobile-money transactions. Only messages that match supported transaction formats are imported.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center

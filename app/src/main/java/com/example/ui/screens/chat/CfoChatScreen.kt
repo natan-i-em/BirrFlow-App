@@ -1,6 +1,7 @@
 package com.example.ui.screens.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,12 +45,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ai.ChatMessage
 import com.example.ai.CfoMetrics
 import com.example.model.EthiopianBank
+import com.example.R
 import com.example.ui.theme.InflowGreen
 import com.example.ui.theme.PaletteDeepNavy
 import com.example.ui.theme.PaletteMidnight
@@ -106,18 +110,15 @@ fun CfoChatScreen(
         verticalAlignment = Alignment.CenterVertically
       ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          Box(
-            modifier = Modifier
-              .size(38.dp)
-              .clip(CircleShape)
-              .background(InflowGreen.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-          ) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(20.dp))
-          }
+          Image(
+            painter = painterResource(R.drawable.dinar_coin),
+            contentDescription = "Dinar coin emblem",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(38.dp)
+          )
           Spacer(modifier = Modifier.width(10.dp))
           Column {
-            Text("Pecuno AI Personal CFO", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text("Dinar CFO", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Text(
               text = "${selectedBank.shortName} • Balance: ETB ${"%,.0f".format(cfoMetrics.currentBalance)}",
               style = MaterialTheme.typography.labelSmall,
@@ -138,9 +139,9 @@ fun CfoChatScreen(
       items(promptSuggestions) { prompt ->
         Box(
           modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
             .clickable { onSendMessage(prompt) }
             .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
@@ -168,17 +169,14 @@ fun CfoChatScreen(
             contentAlignment = Alignment.Center
           ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-              Box(
-                modifier = Modifier
-                  .size(54.dp)
-                  .clip(CircleShape)
-                  .background(InflowGreen.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(28.dp))
-              }
+              Image(
+                painter = painterResource(R.drawable.dinar_coin),
+                contentDescription = "Dinar coin emblem",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(54.dp)
+              )
               Spacer(modifier = Modifier.height(14.dp))
-              Text("Ask Your Personal CFO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+              Text("Ask Dinar CFO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
               Spacer(modifier = Modifier.height(6.dp))
               Text(
                 "Ask anything about your Ethiopian banking transactions, transfer fees, savings runway, or budget optimization.",
@@ -249,7 +247,7 @@ fun CfoChatScreen(
             .weight(1f)
             .testTag("cfo_chat_input_field"),
           placeholder = { Text("Ask your CFO a question...", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-          shape = RoundedCornerShape(24.dp),
+          shape = RoundedCornerShape(14.dp),
           colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -274,7 +272,7 @@ fun CfoChatScreen(
           enabled = textInput.isNotBlank() && !isSending,
           modifier = Modifier
             .size(46.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(12.dp))
             .background(if (textInput.isNotBlank()) InflowGreen else MaterialTheme.colorScheme.surfaceVariant)
             .testTag("cfo_chat_send_button")
         ) {

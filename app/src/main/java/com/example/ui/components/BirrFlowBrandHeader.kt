@@ -6,8 +6,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,16 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.theme.BrandCharcoal
 import com.example.ui.theme.BrandGold
-import com.example.ui.theme.BrandIvory
-import com.example.ui.theme.BrandLightGray
 
 @Composable
 fun BirrFlowBrandLogo(
@@ -48,20 +45,17 @@ fun BirrFlowBrandLogo(
     verticalAlignment = Alignment.CenterVertically,
     modifier = modifier
   ) {
-    // Luxury Gold "BF" Squircle Monogram Badge (Matching App Icon)
     Box(
       modifier = Modifier
-        .size(42.dp)
-        .clip(RoundedCornerShape(10.dp))
-        .background(BrandCharcoal)
-        .border(1.5.dp, BrandGold, RoundedCornerShape(10.dp))
-        .padding(6.dp),
+        .size(44.dp)
+        .clip(RoundedCornerShape(8.dp))
+        .background(MaterialTheme.colorScheme.surface),
       contentAlignment = Alignment.Center
     ) {
-      Icon(
-        painter = painterResource(id = R.drawable.ic_birrflow_monogram),
-        contentDescription = "BirrFlow Monogram Logo",
-        tint = BrandGold,
+      Image(
+        painter = painterResource(id = R.drawable.dinar_coin),
+        contentDescription = "Dinar coin emblem",
+        contentScale = ContentScale.Fit,
         modifier = Modifier.fillMaxSize()
       )
     }
@@ -70,16 +64,16 @@ fun BirrFlowBrandLogo(
 
     Column {
       Text(
-        text = "Pecuno",
+        text = "Dinar",
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.ExtraBold,
         fontFamily = FontFamily.Serif,
-        color = BrandIvory,
-        letterSpacing = 0.5.sp
+        color = MaterialTheme.colorScheme.onSurface,
+        letterSpacing = 0.sp
       )
       if (showTagline) {
         Text(
-          text = "YOUR MONEY • YOUR FLOW",
+          text = "PERSONAL FINANCE",
           style = MaterialTheme.typography.labelSmall,
           fontSize = 8.sp,
           fontWeight = FontWeight.Bold,
@@ -126,15 +120,14 @@ fun BirrFlowLoadingComponent(
         .scale(pulseScale)
         .alpha(pulseAlpha)
         .clip(RoundedCornerShape(18.dp))
-        .background(BrandCharcoal)
-        .border(2.dp, BrandGold, RoundedCornerShape(18.dp))
-        .padding(12.dp),
+        .background(MaterialTheme.colorScheme.surface)
+        .padding(8.dp),
       contentAlignment = Alignment.Center
     ) {
-      Icon(
-        painter = painterResource(id = R.drawable.ic_birrflow_monogram),
-        contentDescription = "BirrFlow Loading Monogram",
-        tint = BrandGold,
+      Image(
+        painter = painterResource(id = R.drawable.dinar_coin),
+        contentDescription = "Dinar coin emblem",
+        contentScale = ContentScale.Fit,
         modifier = Modifier.fillMaxSize()
       )
     }
@@ -145,7 +138,7 @@ fun BirrFlowLoadingComponent(
       text = loadingText,
       style = MaterialTheme.typography.bodyMedium,
       fontWeight = FontWeight.SemiBold,
-      color = BrandLightGray
+      color = MaterialTheme.colorScheme.onSurfaceVariant
     )
   }
 }

@@ -19,8 +19,8 @@ enum class AppLanguage(val code: String, val displayName: String, val nativeName
       "nav_settings" to ("Settings" to "ማስተካከያ"),
 
       // Header & Dashboard
-      "app_name" to ("BirrFlow" to "ቢርፍሎው"),
-      "tagline_top" to ("YOUR MONEY • YOUR FLOW" to "ገንዘብዎ • ፍሰትዎ"),
+      "app_name" to ("Dinar" to "ዲናር"),
+      "tagline_top" to ("PERSONAL FINANCE" to "የግል ፋይናንስ"),
       "tagline_sub" to ("Premium • Simple • In Control" to "ምርጥ • ቀላል • በቁጥጥር ስር"),
       "total_available_balance" to ("TOTAL AVAILABLE BALANCE" to "ጠቅላላ የሚገኝ ቀሪ ሂሳብ"),
       "daily_safe_to_spend" to ("Daily Safe-to-Spend" to "በቀን ለመጠቀም አስተማማኝ መጠን"),

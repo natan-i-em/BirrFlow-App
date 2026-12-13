@@ -166,7 +166,7 @@ fun ProfileSettingsScreen(
 
               Column {
                 Text(
-                  text = userName.ifBlank { "BirrFlow User" },
+                  text = userName.ifBlank { "Dinar User" },
                   style = MaterialTheme.typography.titleMedium,
                   fontWeight = FontWeight.Bold,
                   color = MaterialTheme.colorScheme.onSurface
@@ -225,7 +225,7 @@ fun ProfileSettingsScreen(
                 .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
               Text(
-                text = if (trialStatus.isPro) "BirrFlow Pro Active" else "Free Trial: ${trialStatus.daysRemaining} days remaining",
+                text = if (trialStatus.isPro) "Dinar Pro Active" else "Free Trial: ${trialStatus.daysRemaining} days remaining",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = if (trialStatus.isPro) InflowGreen else BrandGold
@@ -391,7 +391,7 @@ fun ProfileSettingsScreen(
 
           Spacer(modifier = Modifier.height(6.dp))
           Text(
-            text = "Review how BirrFlow secures your financial telemetry and banking data",
+            text = "Review how Dinar handles your financial and banking data",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
@@ -596,7 +596,7 @@ fun ProfileSettingsScreen(
           ) {
             Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Log Out of BirrFlow", fontWeight = FontWeight.Bold)
+            Text("Log Out of Dinar", fontWeight = FontWeight.Bold)
           }
         }
       }
@@ -684,7 +684,7 @@ fun ProfileSettingsScreen(
     AlertDialog(
       onDismissRequest = { showLogoutConfirmDialog = false },
       icon = { Icon(Icons.Filled.Lock, contentDescription = null, tint = OutflowRed) },
-      title = { Text("Log Out of BirrFlow?", fontWeight = FontWeight.Bold) },
+      title = { Text("Log Out of Dinar?", fontWeight = FontWeight.Bold) },
       text = { Text("Are you sure you want to log out? Your session will safely terminate on this device.") },
       confirmButton = {
         TextButton(

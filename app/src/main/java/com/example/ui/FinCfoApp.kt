@@ -126,17 +126,7 @@ fun FinCfoApp(
       contentAlignment = Alignment.Center
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-          modifier = Modifier
-            .size(72.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(InflowGreen),
-          contentAlignment = Alignment.Center
-        ) {
-          Icon(Icons.Filled.AccountBalance, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(36.dp))
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Pecuno", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = PaletteWarmCream)
+        com.example.ui.components.BirrFlowBrandLogo(showTagline = true)
         Spacer(modifier = Modifier.height(8.dp))
         androidx.compose.material3.CircularProgressIndicator(color = InflowGreen, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
       }

@@ -80,7 +80,7 @@ object FirestoreSubscriptionRepository {
       val updates = mutableMapOf<String, Any>(
         "uid" to uid,
         "email" to email,
-        "name" to name.ifBlank { "Pecuno User" },
+        "name" to name.ifBlank { "Dinar User" },
         "role" to if (isAdmin) "admin" else "user",
         "lastActive" to now
       )
@@ -258,7 +258,7 @@ object FirestoreSubscriptionRepository {
           val yearly = isYearly(plan)
           PendingPaymentSubmission(
             userId = doc.id,
-            userName = doc.getString("name") ?: doc.getString("displayName") ?: "BirrFlow User",
+            userName = doc.getString("name") ?: doc.getString("displayName") ?: "Dinar User",
             userEmail = doc.getString("email") ?: "",
             planType = if (yearly) "Yearly (ETB 3,000)" else "Monthly (ETB 300)",
             amountEth = if (yearly) PRICE_YEARLY_ETB else PRICE_MONTHLY_ETB,

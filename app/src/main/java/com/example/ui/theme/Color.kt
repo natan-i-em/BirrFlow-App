@@ -2,24 +2,24 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ────────────── Official BirrFlow Light Theme Brand Tokens ──────────────
-val LightBackground = Color(0xFFF8FAFC)     // Crisp Off-White Page Background
-val LightSurface = Color(0xFFFFFFFF)        // Pure White Surface Cards
-val LightSurfaceVariant = Color(0xFFF1F5F9) // Light Slate Input Container
-val LightTextPrimary = Color(0xFF0F172A)    // Deep Charcoal Primary Text
-val LightTextSecondary = Color(0xFF475569)  // Slate Secondary Copy
-val LightHairline = Color(0xFFE2E8F0)       // Subtle Hairline Borders
+// Dinar brand palette: ledger ink, archive ivory, coin gold, and restrained status colors.
+val LightBackground = Color(0xFFF7F3E8)
+val LightSurface = Color(0xFFFCFBF7)
+val LightSurfaceVariant = Color(0xFFEEEBDD)
+val LightTextPrimary = Color(0xFF102634)
+val LightTextSecondary = Color(0xFF52666F)
+val LightHairline = Color(0xFFDEDCCF)
 
-val BrandGold = Color(0xFFD4AF37)          // Premium Gold Primary Accent
-val BrandGoldTint = Color(0xFFFEF08A)      // Soft Gold Container
-val BrandNavy = Color(0xFF163B65)          // Trust Navy Header & Cards
-val BrandNavySurface = Color(0xFF1E293B)   // Dark Slate Secondary
-val BrandGreen = Color(0xFF16845B)         // Success Green Inflow
-val BrandGreenTint = Color(0xFFDCFCE7)     // Soft Green Container
-val BrandOutflowRed = Color(0xFFDC2626)    // Outflow & Alert Red
-val BrandOutflowRedTint = Color(0xFFFEE2E2)
+val BrandGold = Color(0xFFC9A12B)
+val BrandGoldTint = Color(0xFFF3E7BB)
+val BrandNavy = Color(0xFF102634)
+val BrandNavySurface = Color(0xFF193949)
+val BrandGreen = Color(0xFF1D6A50)
+val BrandGreenTint = Color(0xFFDFECE4)
+val BrandOutflowRed = Color(0xFFA44D45)
+val BrandOutflowRedTint = Color(0xFFF3E2DE)
 
-val BrandCharcoal = Color(0xFF0B0F14)
+val BrandCharcoal = BrandNavy
 val BrandIvory = LightTextPrimary
 val BrandLightGray = LightTextSecondary
 

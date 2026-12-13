@@ -367,7 +367,7 @@ fun AdminPanelScreen(
                 Button(
                   onClick = {
                     onApproveSubscription(item.userId)
-                    Toast.makeText(context, "Approved! BirrFlow Pro activated for ${item.userName}!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Approved! Dinar Pro activated for ${item.userName}!", Toast.LENGTH_LONG).show()
                   },
                   modifier = Modifier.weight(1.5f),
                   shape = RoundedCornerShape(10.dp),

@@ -294,7 +294,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     listOf(
       ChatMessage(
         sender = "model",
-        text = "Hello! I am your Pecuno Live AI Personal CFO. I analyze your actual Ethiopian banking transactions from SMS and verified receipts starting from September 11, 2025. Ask me anything about your balance, transfer fees, counterparties, or budget runway!"
+        text = "Hello! I am your Dinar CFO. I can help you understand your imported transactions, fees, budget, and spending runway."
       )
     )
   )
@@ -364,7 +364,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       repository.submitPaymentReceipt(uri, planType)
       val uid = FirebaseAuth.getInstance().currentUser?.uid ?: userEmail.value.ifBlank { "guest" }
-      val name = userName.value.ifBlank { "BirrFlow User" }
+      val name = userName.value.ifBlank { "Dinar User" }
       com.example.data.FirestoreSubscriptionRepository.submitPaymentReceiptInFirestore(uid, userEmail.value, name, uri, planType)
     }
   }

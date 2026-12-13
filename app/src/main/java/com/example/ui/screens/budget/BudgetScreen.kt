@@ -159,8 +159,8 @@ fun BudgetScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
           Text(
             text = "Budget & Goals",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif),
+            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface
           )
         }
@@ -310,7 +310,7 @@ fun BudgetScreen(
       onDismissRequest = { showHowToHelp = false },
       title = { Text("How to Create a Smart Budget") },
       text = {
-        Text("1. Tap '+ Create Budget'\n2. Choose an expense category (e.g. Dining, Transport) or Total Expenses\n3. Set a monthly target limit\n4. Pecuno will automatically track bank transactions against your set budget.")
+        Text("1. Tap '+ Create Budget'\n2. Choose an expense category (e.g. Dining, Transport) or Total Expenses\n3. Set a monthly target limit\n4. Dinar will track imported transactions against your budget.")
       },
       confirmButton = {
         TextButton(onClick = { showHowToHelp = false }) { Text("Got It") }
@@ -539,106 +539,89 @@ private fun BudgetsTabView(
           val pct = if (totalLimit > 0) (actualSpend / totalLimit).toFloat().coerceIn(0f, 1f) else 0f
           val currentPercentInt = (pct * 100).toInt()
 
-          Box(
+          Column(
             modifier = Modifier
               .fillMaxWidth()
-              .clip(RoundedCornerShape(16.dp))
-              .background(MaterialTheme.colorScheme.surface)
-              .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
               .clickable { onSelectBudget(item) }
-              .padding(16.dp)
+              .padding(vertical = 14.dp)
           ) {
-            Column {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-              ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  Text(item.categoryName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                  Spacer(modifier = Modifier.width(8.dp))
-                  Box(
-                    modifier = Modifier
-                      .clip(RoundedCornerShape(6.dp))
-                      .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                      .padding(horizontal = 6.dp, vertical = 2.dp)
-                  ) {
-                    Text(item.frequency, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
-                  }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  IconButton(onClick = { onEditBudget(item) }, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Edit Budget", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                  }
-                  Spacer(modifier = Modifier.width(4.dp))
-                  IconButton(onClick = { onDeleteBudget(item.id) }, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Filled.Delete, contentDescription = null, tint = OutflowRed, modifier = Modifier.size(16.dp))
-                  }
-                }
-              }
-
-              Spacer(modifier = Modifier.height(4.dp))
-
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-              ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Column(modifier = Modifier.weight(1f)) {
+                Text(item.categoryName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                  text = "ETB ${fmt(actualSpend)} spent / ETB ${fmt(totalLimit)} limit",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                  text = "Bank: ${item.dedicatedBankId.uppercase()}",
+                  text = "${item.frequency} · ${item.dedicatedBankId.uppercase()}",
                   style = MaterialTheme.typography.labelSmall,
-                  fontSize = 10.sp,
                   color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
               }
 
-              if (item.isRolloverEnabled || item.rolledOverAmount > 0) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                  text = "Rollover Active ${if (item.rolledOverAmount > 0) "(+ETB ${fmt(item.rolledOverAmount)} bonus)" else ""}",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontSize = 10.sp,
-                  color = InflowGreen
-                )
+              IconButton(onClick = { onEditBudget(item) }, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Filled.Edit, contentDescription = "Edit ${item.categoryName} budget", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
               }
-
-              Spacer(modifier = Modifier.height(8.dp))
-
-              LinearProgressIndicator(
-                progress = { pct },
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .height(8.dp)
-                  .clip(CircleShape),
-                color = if (currentPercentInt >= item.alertPercentile) OutflowRed else InflowGreen,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-              )
-
-              Spacer(modifier = Modifier.height(4.dp))
-
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-              ) {
-                Text(
-                  text = "$currentPercentInt% spent",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontSize = 10.sp,
-                  color = if (currentPercentInt >= item.alertPercentile) OutflowRed else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                  text = "Alert at ${item.alertPercentile}%",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontSize = 10.sp,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+              IconButton(onClick = { onDeleteBudget(item.id) }, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Filled.Delete, contentDescription = "Delete ${item.categoryName} budget", tint = OutflowRed, modifier = Modifier.size(18.dp))
               }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.Bottom
+            ) {
+              Text(
+                text = "ETB ${fmt(actualSpend)} spent",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+              Text(
+                text = "of ETB ${fmt(totalLimit)}",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+              )
+            }
+
+            Spacer(modifier = Modifier.height(7.dp))
+            LinearProgressIndicator(
+              progress = { pct },
+              modifier = Modifier.fillMaxWidth().height(4.dp),
+              color = if (currentPercentInt >= item.alertPercentile) OutflowRed else InflowGreen,
+              trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(5.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+              Text(
+                text = "$currentPercentInt% used",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (currentPercentInt >= item.alertPercentile) OutflowRed else MaterialTheme.colorScheme.onSurfaceVariant
+              )
+              Text(
+                text = if (item.isRolloverEnabled || item.rolledOverAmount > 0) {
+                  "Rollover · alert at ${item.alertPercentile}%"
+                } else {
+                  "Alert at ${item.alertPercentile}%"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+            }
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant)
+            )
           }
         }
       }
@@ -806,11 +789,133 @@ private fun SummaryTabView(
   customGoals: List<GoalItem>,
   transactions: List<TransactionEntity>
 ) {
-  Box(
-    modifier = Modifier
-      .fillMaxSize()
-      .background(MaterialTheme.colorScheme.background)
-  )
+  val monthKey = remember {
+    SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+  }
+  val monthTransactions = remember(transactions, monthKey) {
+    transactions.filter {
+      SimpleDateFormat("yyyy-MM", Locale.US).format(Date(it.date)) == monthKey
+    }
+  }
+  val spent = remember(monthTransactions) {
+    monthTransactions.filter { it.transactionType == TransactionType.DEBIT }.sumOf { it.totalDeduction }
+  }
+  val income = remember(monthTransactions) {
+    monthTransactions.filter { it.transactionType == TransactionType.CREDIT }.sumOf { it.amount }
+  }
+  val remaining = monthlyBudget - spent
+  val progress = if (monthlyBudget > 0) (spent / monthlyBudget).toFloat().coerceIn(0f, 1f) else 0f
+  val budgetRows = remember(customBudgets, transactions, monthKey) {
+    customBudgets.filterNot { it.isIncome }.take(4).map { budget ->
+      budget to transactions.filter { budget.matchesTransaction(it, monthKey) }.sumOf { it.totalDeduction }
+    }
+  }
+  val goalTotal = customGoals.sumOf { it.targetAmount }
+  val goalSaved = customGoals.sumOf { it.currentAmount }
+
+  LazyColumn(
+    modifier = Modifier.fillMaxSize(),
+    verticalArrangement = Arrangement.spacedBy(18.dp),
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 20.dp)
+  ) {
+    item {
+      Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text("MONTHLY OVERVIEW", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+          text = "ETB ${fmt(spent)}",
+          style = MaterialTheme.typography.headlineLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif),
+          fontWeight = FontWeight.Medium,
+          color = MaterialTheme.colorScheme.onSurface
+        )
+        Text("spent this month", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(modifier = Modifier.height(14.dp))
+        LinearProgressIndicator(
+          progress = { progress },
+          modifier = Modifier.fillMaxWidth().height(5.dp),
+          color = if (remaining < 0) OutflowRed else InflowGreen,
+          trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+        Spacer(modifier = Modifier.height(7.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+          Text(
+            text = if (remaining >= 0) "ETB ${fmt(remaining)} remaining" else "ETB ${fmt(-remaining)} over budget",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (remaining >= 0) InflowGreen else OutflowRed
+          )
+          Text("of ETB ${fmt(monthlyBudget)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+      }
+    }
+
+    item {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(20.dp)
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text("MONEY IN", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Text("ETB ${fmt(income)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = InflowGreen)
+        }
+        Column(modifier = Modifier.weight(1f)) {
+          Text("ACTIVE GOALS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Text("${customGoals.count { !it.isAchieved }}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+      }
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(top = 14.dp)
+          .height(1.dp)
+          .background(MaterialTheme.colorScheme.outlineVariant)
+      )
+    }
+
+    if (budgetRows.isNotEmpty()) {
+      item {
+        Text("Budget lines", style = MaterialTheme.typography.titleMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), fontWeight = FontWeight.Medium)
+      }
+      items(budgetRows, key = { it.first.id }) { (budget, actual) ->
+        val limit = budget.targetAmount + budget.rolledOverAmount
+        val percent = if (limit > 0) (actual / limit).toFloat().coerceIn(0f, 1f) else 0f
+        Column {
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(budget.categoryName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text("ETB ${fmt(actual)} / ${fmt(limit)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          }
+          Spacer(modifier = Modifier.height(6.dp))
+          LinearProgressIndicator(
+            progress = { percent },
+            modifier = Modifier.fillMaxWidth().height(4.dp),
+            color = if (percent >= budget.alertPercentile / 100f) OutflowRed else InflowGreen,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+          )
+        }
+      }
+    }
+
+    if (customGoals.isNotEmpty()) {
+      item {
+        Column {
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(vertical = 2.dp)
+              .height(1.dp)
+              .background(MaterialTheme.colorScheme.outlineVariant)
+          )
+          Spacer(modifier = Modifier.height(12.dp))
+          Text("Savings goals", style = MaterialTheme.typography.titleMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), fontWeight = FontWeight.Medium)
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "ETB ${fmt(goalSaved)} saved of ETB ${fmt(goalTotal)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+        }
+      }
+    }
+  }
 }
 
 private fun Double.ifEmpty(default: () -> Double): Double = if (this <= 0) default() else this
@@ -1228,7 +1333,7 @@ private fun EditGoalDialog(
 
         Spacer(modifier = Modifier.height(12.dp))
         Text("Auto-Allocate from New Income", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-        Text("Pecuno will suggest this deposit whenever new bank income arrives", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+        Text("Dinar will suggest this deposit whenever new bank income arrives", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
         Spacer(modifier = Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           percentOptions.forEach { (pct, label) ->

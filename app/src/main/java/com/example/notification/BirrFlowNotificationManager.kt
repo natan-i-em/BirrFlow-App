@@ -354,7 +354,7 @@ object BirrFlowNotificationManager {
     "\"Beware of little expenses. A small leak will sink a great ship.\" – Benjamin Franklin",
     "\"Financial peace isn't the acquisition of stuff. It's learning to live on less than you make.\" – Dave Ramsey",
     "\"A budget is telling your money where to go instead of wondering where it went.\" – John C. Maxwell",
-    "\"Small daily savings compound into massive financial independence over time.\" – BirrFlow"
+    "\"Small daily savings compound into lasting financial resilience.\" – Dinar"
   )
 
   fun showQuote11AmNotification(context: Context) {
@@ -432,7 +432,7 @@ object BirrFlowNotificationManager {
     initChannels(context)
 
     val title = "8:00 PM Daily AI CFO Summary Report"
-    val body = reportText ?: "Good evening! Here is your 8:00 PM financial check-in. Pecuno reviewed your total multi-bank balance, daily safe-to-spend pace, and bank fee leakage."
+    val body = reportText ?: "Good evening! Here is your 8:00 PM financial check-in. Dinar reviewed your balance, safe-to-spend pace, and bank fees."
 
     saveToHistory(
       context = context,
@@ -608,8 +608,8 @@ object BirrFlowNotificationManager {
   ) {
     initChannels(context)
 
-    val title = "🎯 Pecuno Goal Auto-Allocation: Save for $goalTitle"
-    val body = "New income received (+ETB ${String.format(Locale.US, "%,.0f", incomeAmount)}). Suggested deposit: ETB ${String.format(Locale.US, "%,.0f", suggestedAllocation)} for your '$goalTitle' goal. Tap to open Pecuno and deposit!"
+    val title = "Dinar goal suggestion: Save for $goalTitle"
+    val body = "New income received (+ETB ${String.format(Locale.US, "%,.0f", incomeAmount)}). Suggested deposit: ETB ${String.format(Locale.US, "%,.0f", suggestedAllocation)} for your '$goalTitle' goal. Tap to open Dinar."
 
     saveToHistory(context, title, body, "CFO_REMINDER")
 

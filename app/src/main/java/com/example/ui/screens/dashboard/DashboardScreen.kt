@@ -254,25 +254,18 @@ fun DashboardScreen(
       ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
           Text(
-            text = "Recent Banking Transactions",
+            text = "Recent entries",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
           )
           Spacer(modifier = Modifier.width(6.dp))
-          Box(
-            modifier = Modifier
-              .clip(CircleShape)
-              .background(PaletteSteelBlue)
-              .padding(horizontal = 8.dp, vertical = 2.dp)
-          ) {
-            Text(
-              text = "${transactions.size}",
-              style = MaterialTheme.typography.labelSmall,
-              fontWeight = FontWeight.Bold,
-              color = PaletteWarmCream
-            )
-          }
+          Text(
+            text = transactions.size.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
         }
 
         TextButton(
@@ -439,166 +432,118 @@ private fun HeroCfoFinancialCarousel(
     ) { page ->
       val card = cards[page]
 
-      Box(
+      Column(
         modifier = Modifier
           .fillMaxWidth()
-          .clip(RoundedCornerShape(24.dp))
-          .background(MaterialTheme.colorScheme.surface)
-          .border(
-            width = 1.dp,
-            color = if (card.isTotal) PaletteSteelBlue.copy(alpha = 0.5f) else card.accentColor.copy(alpha = 0.5f),
-            shape = RoundedCornerShape(24.dp)
-          )
-          .padding(20.dp)
+          .padding(horizontal = 4.dp, vertical = 12.dp)
       ) {
-        Column {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Column {
-              Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                  text = card.title,
-                  style = MaterialTheme.typography.labelSmall,
-                  letterSpacing = 1.sp,
-                  color = if (card.isTotal) PalettePeriwinkle else card.accentColor,
-                  fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                IconButton(
-                  onClick = onToggleBalanceVisibility,
-                  modifier = Modifier.size(24.dp)
-                ) {
-                  Icon(
-                    imageVector = if (isBalanceVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                    contentDescription = "Toggle Balance Privacy",
-                    tint = PalettePeriwinkle,
-                    modifier = Modifier.size(16.dp)
-                  )
-                }
-              }
-              Spacer(modifier = Modifier.height(4.dp))
-              Text(
-                text = if (isBalanceVisible) "${if (card.isEstimate) "~" else ""}ETB ${"%,.2f".format(card.balance)}" else "ETB ••••••",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-              )
-            }
-
-            Box(
-              modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(card.accentColor.copy(alpha = 0.15f))
-                .border(1.dp, card.accentColor.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-              Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = card.accentColor, modifier = Modifier.size(14.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                  text = monthLabel,
-                  fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold,
-                  color = card.accentColor
-                )
-              }
-            }
-          }
-
-          Spacer(modifier = Modifier.height(18.dp))
-
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-          ) {
-            Column(
-              modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, InflowGreen.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                .padding(14.dp)
-            ) {
-              Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.ArrowDownward, contentDescription = "Inflow", tint = InflowGreen, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Income", style = MaterialTheme.typography.labelSmall, color = InflowGreen, fontWeight = FontWeight.Bold)
-              }
-              Spacer(modifier = Modifier.height(4.dp))
-              Text(
-                text = if (isBalanceVisible) "+ETB ${"%,.2f".format(card.inflow)}" else "+ETB ••••••",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-              )
-            }
-
-            Column(
-              modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, OutflowRed.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                .padding(14.dp)
-            ) {
-              Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.ArrowUpward, contentDescription = "Outflow", tint = OutflowRed, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Expenses", style = MaterialTheme.typography.labelSmall, color = OutflowRed, fontWeight = FontWeight.Bold)
-              }
-              Spacer(modifier = Modifier.height(4.dp))
-              Text(
-                text = if (isBalanceVisible) "-ETB ${"%,.2f".format(card.outflow)}" else "-ETB ••••••",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-              )
-            }
-          }
-
-          Spacer(modifier = Modifier.height(12.dp))
-
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Column {
             Text(
-              text = if (isBalanceVisible) "Net Flow: ${if (card.netFlow >= 0) "+" else ""}ETB ${"%,.2f".format(card.netFlow)}" else "Net Flow: ETB ••••••",
-              style = MaterialTheme.typography.bodySmall,
-              fontWeight = FontWeight.SemiBold,
-              color = if (card.netFlow >= 0) InflowGreen else OutflowRed
-            )
-
-            if (card.isTotal) {
-              Text(
-                text = "Runway: ~${metrics.runwayDays} days",
-                style = MaterialTheme.typography.bodySmall,
-                color = PalettePeriwinkle
-              )
-            } else {
-              Text(
-                text = card.subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = card.accentColor,
-                maxLines = 1
-              )
-            }
-          }
-
-          // Total card: which banks are connected
-          if (card.isTotal) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-              text = card.subtitle,
+              text = card.title,
               style = MaterialTheme.typography.labelSmall,
-              color = PalettePeriwinkle,
-              maxLines = 2
+              letterSpacing = 1.sp,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              fontWeight = FontWeight.Bold
+            )
+            Text(
+              text = monthLabel,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
+          IconButton(
+            onClick = onToggleBalanceVisibility,
+            modifier = Modifier.size(40.dp)
+          ) {
+            Icon(
+              imageVector = if (isBalanceVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+              contentDescription = "Toggle balance visibility",
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(20.dp)
+            )
+          }
+        }
+
+        Text(
+          text = if (isBalanceVisible) "${if (card.isEstimate) "~" else ""}ETB ${"%,.2f".format(card.balance)}" else "ETB ••••••",
+          style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily.Serif),
+          fontWeight = FontWeight.Medium,
+          color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+          Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = InflowGreen, modifier = Modifier.size(14.dp))
+              Spacer(modifier = Modifier.width(5.dp))
+              Text("Income", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+              text = if (isBalanceVisible) "+ETB ${"%,.2f".format(card.inflow)}" else "+ETB ••••••",
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.SemiBold,
+              color = InflowGreen
+            )
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Icon(Icons.Filled.ArrowUpward, contentDescription = null, tint = OutflowRed, modifier = Modifier.size(14.dp))
+              Spacer(modifier = Modifier.width(5.dp))
+              Text("Expenses", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+              text = if (isBalanceVisible) "-ETB ${"%,.2f".format(card.outflow)}" else "-ETB ••••••",
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.SemiBold,
+              color = OutflowRed
+            )
+          }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Text(
+            text = if (isBalanceVisible) "Net ${if (card.netFlow >= 0) "+" else ""}ETB ${"%,.2f".format(card.netFlow)}" else "Net ETB ••••••",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = if (card.netFlow >= 0) InflowGreen else OutflowRed
+          )
+          Text(
+            text = if (card.isTotal) "Runway: ~${metrics.runwayDays} days" else card.subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+          )
+        }
+        if (card.isTotal) {
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = card.subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2
+          )
         }
       }
     }
@@ -612,8 +557,8 @@ private fun HeroCfoFinancialCarousel(
       ) {
         repeat(cards.size) { iteration ->
           val isSelected = pagerState.currentPage == iteration
-          val color = if (isSelected) cards[iteration].accentColor else PaletteSteelBlue.copy(alpha = 0.4f)
-          val width = if (isSelected) 18.dp else 6.dp
+          val color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+          val width = if (isSelected) 16.dp else 6.dp
 
           Box(
             modifier = Modifier
@@ -840,7 +785,7 @@ private fun FreeTrialCountdownBanner(
             color = com.example.ui.theme.BrandIvory
           )
           Text(
-            text = "Tap to view BirrFlow Pro plans & CBE transfer details",
+            text =             "Tap to view Dinar Pro plans & CBE transfer details",
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
             color = com.example.ui.theme.BrandLightGray

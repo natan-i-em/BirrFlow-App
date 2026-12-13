@@ -178,7 +178,7 @@ fun FinancialSituationModal(
                   color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                  text = "Income, liabilities, bills & BirrFlow expectations",
+                  text = "Income, liabilities, bills & Dinar expectations",
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -491,7 +491,7 @@ fun FinancialSituationModal(
             }
           }
 
-          // SECTION 4: What You Expect from BirrFlow
+          // SECTION 4: What You Expect from Dinar
           Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -501,7 +501,7 @@ fun FinancialSituationModal(
             Column(modifier = Modifier.padding(16.dp)) {
               SectionHeader(
                 icon = Icons.Filled.Info,
-                title = "4. Your Goals with BirrFlow",
+                title = "4. Your Goals with Dinar",
                 subtitle = "What do you want your AI CFO to achieve for you?"
               )
               Spacer(modifier = Modifier.height(12.dp))

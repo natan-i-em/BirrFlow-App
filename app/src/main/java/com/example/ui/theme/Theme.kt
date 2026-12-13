@@ -31,20 +31,26 @@ data class FinColors(
   val heatEmpty: Color
 )
 
-private val BirrFlowFin = FinColors(
+private val DinarLightFin = FinColors(
   inflow = BrandGreen, outflow = BrandOutflowRed, warning = BrandGold,
   inflowContainer = BrandGreenTint, outflowContainer = BrandOutflowRedTint, warningContainer = BrandGoldTint,
   heatGain = HeatGainLight, heatLoss = HeatLossLight, heatEmpty = LightSurfaceVariant
 )
 
-val LocalFinColors = staticCompositionLocalOf { BirrFlowFin }
+private val DinarDarkFin = FinColors(
+  inflow = Color(0xFF75C9A3), outflow = Color(0xFFE08B82), warning = Color(0xFFE1C46A),
+  inflowContainer = Color(0xFF214A3B), outflowContainer = Color(0xFF552F2C), warningContainer = Color(0xFF514622),
+  heatGain = HeatGainDark, heatLoss = HeatLossDark, heatEmpty = Color(0xFF243943)
+)
+
+val LocalFinColors = staticCompositionLocalOf { DinarLightFin }
 
 val MaterialTheme.fin: FinColors
   @Composable @ReadOnlyComposable get() = LocalFinColors.current
 
-private val BirrFlowLightColorScheme = lightColorScheme(
+private val DinarLightColorScheme = lightColorScheme(
   primary = BrandGold,
-  onPrimary = Color.White,
+  onPrimary = BrandNavy,
   primaryContainer = BrandGoldTint,
   onPrimaryContainer = LightTextPrimary,
   secondary = BrandNavy,
@@ -72,12 +78,42 @@ private val BirrFlowLightColorScheme = lightColorScheme(
   surfaceContainerHighest = LightSurfaceVariant
 )
 
+private val DinarDarkColorScheme = darkColorScheme(
+  primary = Color(0xFFE1C46A),
+  onPrimary = Color(0xFF30270B),
+  primaryContainer = Color(0xFF514622),
+  onPrimaryContainer = Color(0xFFF6E7AD),
+  secondary = Color(0xFF87B7A2),
+  onSecondary = Color(0xFF0B3326),
+  secondaryContainer = Color(0xFF214A3B),
+  onSecondaryContainer = Color(0xFFD2E9DD),
+  tertiary = Color(0xFF75C9A3),
+  onTertiary = Color(0xFF093222),
+  tertiaryContainer = Color(0xFF214A3B),
+  onTertiaryContainer = Color(0xFFB4E5CE),
+  background = Color(0xFF101D24),
+  onBackground = Color(0xFFE5E9E3),
+  surface = Color(0xFF17272F),
+  onSurface = Color(0xFFE5E9E3),
+  surfaceVariant = Color(0xFF243943),
+  onSurfaceVariant = Color(0xFFB6C4C5),
+  outline = Color(0xFF53656A),
+  outlineVariant = Color(0xFF354950),
+  error = Color(0xFFE08B82),
+  onError = Color(0xFF3B1110),
+  surfaceContainerLowest = Color(0xFF0C171D),
+  surfaceContainerLow = Color(0xFF14232A),
+  surfaceContainer = Color(0xFF17272F),
+  surfaceContainerHigh = Color(0xFF1D3038),
+  surfaceContainerHighest = Color(0xFF243943)
+)
+
 private val AppShapes = Shapes(
-  extraSmall = RoundedCornerShape(4.dp),   // tags, heatmap cells
-  small = RoundedCornerShape(8.dp),        // chips, inputs
-  medium = RoundedCornerShape(12.dp),      // list groups, standard cards
-  large = RoundedCornerShape(24.dp),       // hero balance card
-  extraLarge = RoundedCornerShape(32.dp)   // bottom sheets
+  extraSmall = RoundedCornerShape(4.dp),
+  small = RoundedCornerShape(8.dp),
+  medium = RoundedCornerShape(12.dp),
+  large = RoundedCornerShape(18.dp),
+  extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
@@ -90,14 +126,14 @@ fun FinCfoTheme(
     SideEffect {
       val window = (view.context as? Activity)?.window
       if (window != null) {
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
       }
     }
   }
 
-  CompositionLocalProvider(LocalFinColors provides BirrFlowFin) {
+  CompositionLocalProvider(LocalFinColors provides if (darkTheme) DinarDarkFin else DinarLightFin) {
     MaterialTheme(
-      colorScheme = BirrFlowLightColorScheme,
+      colorScheme = if (darkTheme) DinarDarkColorScheme else DinarLightColorScheme,
       typography = AppTypography,
       shapes = AppShapes,
       content = content

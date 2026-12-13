@@ -125,7 +125,7 @@ fun SmsPermissionCard(
       if (!allGranted) {
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-          text = "BirrFlow automatically reads incoming bank messages and sends instant notifications for new transactions and budget alerts.",
+          text = "Dinar reads supported incoming bank messages and sends notifications for new transactions and budget alerts.",
           style = MaterialTheme.typography.bodySmall,
           color = PaletteWarmCream.copy(alpha = 0.85f),
           lineHeight = 18.sp

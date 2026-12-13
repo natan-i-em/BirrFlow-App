@@ -43,7 +43,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.ui.theme.InflowGreen
 
 enum class LegalDocumentType(val title: String, val subtitle: String) {
-  PRIVACY_POLICY("Privacy Policy", "How BirrFlow protects your Ethiopian financial data"),
+  PRIVACY_POLICY("Privacy Policy", "How Dinar handles your Ethiopian financial data"),
   TERMS_OF_USE("Terms of Use", "Rules, disclaimers and operational guidelines")
 }
 
@@ -128,22 +128,22 @@ fun LegalTermsModal(
           if (isPrivacy) {
             LegalSectionCard(
               title = "1. Zero-Retention On-Device SMS Processing",
-              body = "Pecuno operates on a privacy-first, on-device architecture. When you grant SMS permission to synchronize your bank messages (Commercial Bank of Ethiopia, Telebirr, Awash, Bank of Abyssinia, M-Pesa), the parser operates entirely in local memory on your phone. Raw SMS messages are never uploaded to remote ad networks or sold to third parties."
+              body = "Dinar processes supported bank messages on your phone when you grant SMS permission. Raw SMS messages are not uploaded to remote ad networks or sold to third parties."
             )
 
             LegalSectionCard(
               title = "2. Banking Credentials & PIN Protection",
-              body = "Pecuno never asks for, records, intercepts, or transmits your bank passwords, ATM PINs, mobile banking passwords, or One-Time Passwords (OTPs). SMS messages containing OTPs or verification codes are explicitly filtered and discarded."
+              body = "Dinar never asks for, records, intercepts, or transmits your bank passwords, ATM PINs, mobile banking passwords, or One-Time Passwords (OTPs). SMS messages containing OTPs or verification codes are filtered and discarded."
             )
 
             LegalSectionCard(
               title = "3. Google Gemini AI CFO Privacy",
-              body = "When you request strategic financial reports or chat with your AI CFO, Pecuno transmits high-level numerical telemetry (aggregated cashflow, category breakdown percentages, and safe spending limits) to Google Gemini AI to generate insights. Your private contact list, government ID, and sensitive metadata remain confidential."
+              body = "When you request strategic financial reports or chat with your AI CFO, Dinar sends financial context to Google Gemini AI to generate insights. Review the current privacy policy for details about data sent to third-party services."
             )
 
             LegalSectionCard(
               title = "4. Digital Receipt Verification Security",
-              body = "When you share or scan a CBE, Telebirr, or Awash web receipt URL (e.g. apps.cbe.com.et or mbreciept.cbe.com.et), Pecuno verifies the receipt URL using Links.et and official banking portals to extract the merchant narrative reason. Connections use strict TLS validation to prevent tampering."
+              body = "When you share or scan a supported bank receipt URL, Dinar may send it to the receipt-verification service to extract transaction details. Connections use HTTPS."
             )
 
             LegalSectionCard(
@@ -153,27 +153,27 @@ fun LegalTermsModal(
           } else {
             LegalSectionCard(
               title = "1. Financial Advisory & Regulatory Disclaimer",
-              body = "BirrFlow is an intelligent personal financial management and budgeting software. BirrFlow is NOT a registered commercial bank, depository financial institution, or licensed investment broker. All Safe-to-Spend algorithms, 50/30/20 buffer estimates, and velocity forecasts are intended for informational and personal budgeting guidance only."
+              body = "Dinar is personal financial management and budgeting software. Dinar is NOT a registered commercial bank, depository financial institution, or licensed investment broker. All Safe-to-Spend algorithms, 50/30/20 buffer estimates, and velocity forecasts are intended for informational and personal budgeting guidance only."
             )
 
             LegalSectionCard(
               title = "2. User Obligations & Accuracy",
-              body = "You are responsible for ensuring the accuracy of your declared monthly income, debts, and recurring commitments entered into the Financial Situation Questionnaire. BirrFlow's Safe-to-Spend formula strictly enforces a 20% absolute reserve based on your reported figures."
+              body = "You are responsible for ensuring the accuracy of your declared monthly income, debts, and recurring commitments entered into the Financial Situation Questionnaire. Dinar's Safe-to-Spend formula uses your reported figures."
             )
 
             LegalSectionCard(
               title = "3. Bank Charges & Tax Rates",
-              body = "BirrFlow accurately accounts for Ethiopian bank service charges, 15% Value Added Tax (VAT), and 5% Disaster Recovery fees based on current banking circulars. Commercial banks may update their fee schedules without prior notice."
+              body = "Dinar estimates applicable Ethiopian bank service charges, Value Added Tax (VAT), and Disaster Recovery fees from supported transaction messages. Banks may update fees without prior notice."
             )
 
             LegalSectionCard(
               title = "4. Intellectual Property & Brand Usage",
-              body = "All algorithms, brand elements, user interface components, and software designs of BirrFlow are the proprietary intellectual property of the developers. Bank names (CBE, Awash, Telebirr, etc.) are used solely for identification of supported transaction SMS formats."
+              body = "All algorithms, brand elements, user interface components, and software designs of Dinar are the proprietary intellectual property of the developers. Bank names (CBE, Awash, Telebirr, etc.) are used solely for identification of supported transaction SMS formats."
             )
 
             LegalSectionCard(
               title = "5. Termination & App Reset",
-              body = "You may discontinue using BirrFlow at any time by signing out or tapping 'Reset Entire App' in Settings, which permanently removes all local databases and resets the app state."
+              body = "You may discontinue using Dinar at any time by signing out or tapping 'Reset Entire App' in Settings, which permanently removes local app data and resets the app state."
             )
           }
 

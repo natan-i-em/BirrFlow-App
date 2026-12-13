@@ -204,7 +204,7 @@ fun AiCfoAnalyticsScreen(
         bankName = selectedBank.displayName,
         onShare = {
           val shareText = buildString {
-            appendLine("BirrFlow summary")
+            appendLine("Dinar summary")
             appendLine("${selectedFilter.label} · ${selectedBank.displayName}")
             appendLine()
             appendLine("Balance: ${etb(cfoMetrics.currentBalance)}")

@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +59,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -267,34 +270,17 @@ fun AuthScreen(
       Spacer(modifier = Modifier.height(10.dp))
 
       // Logo & brand header
-      Box(
-        modifier = Modifier
-          .size(72.dp)
-          .clip(CircleShape)
-          .background(Brush.linearGradient(colors = listOf(InflowGreen, Color(0xFF059669))))
-          .border(2.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-        contentAlignment = Alignment.Center
-      ) {
-        Icon(
-          imageVector = Icons.Filled.AccountBalance,
-          contentDescription = "BirrFlow Logo",
-          tint = Color.White,
-          modifier = Modifier.size(36.dp)
-        )
-      }
-
-      Spacer(modifier = Modifier.height(14.dp))
-
-      Text(
-        text = "Pecuno AI",
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground,
-        letterSpacing = 1.sp
+      Image(
+        painter = painterResource(com.example.R.drawable.dinar_logo),
+        contentDescription = "Dinar logo",
+        contentScale = ContentScale.Fit,
+        modifier = Modifier.size(156.dp)
       )
 
+      Spacer(modifier = Modifier.height(10.dp))
+
       Text(
-        text = "Ethiopian Banking Intelligence & Live Personal CFO",
+        text = "Personal finance, made clear",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

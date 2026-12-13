@@ -113,13 +113,13 @@ class DailyReminderReceiver : BroadcastReceiver() {
         appendLine("• Received Today (Inflow): +ETB ${String.format(java.util.Locale.US, "%,.2f", todayInflow)}")
         appendLine("• Net Daily Flow: $netSign ETB ${String.format(java.util.Locale.US, "%,.2f", netDaily)}")
         if (todayOutflow > 0 || todayInflow > 0) {
-          appendLine("CFO Insight: You logged activity today! Open BirrFlow to review your daily transactions & analytics.")
+          appendLine("CFO Insight: You logged activity today! Open Dinar to review your daily transactions and analytics.")
         } else {
           appendLine("CFO Insight: Excellent discipline! Zero discretionary spend recorded today.")
         }
       }
     } catch (_: Exception) {
-      "Good evening! Open BirrFlow to review your 8:00 PM AI CFO daily financial summary."
+      "Good evening! Open Dinar to review your 8:00 PM AI CFO financial summary."
     }
   }
 

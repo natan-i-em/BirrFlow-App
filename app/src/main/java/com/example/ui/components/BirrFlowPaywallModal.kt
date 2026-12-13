@@ -110,7 +110,7 @@ fun BirrFlowPaywallModal(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-          text = if (trialStatus.isPro) "BirrFlow Pro Active" else "Unlock BirrFlow Pro",
+          text = if (trialStatus.isPro) "Dinar Pro Active" else "Unlock Dinar Pro",
           style = MaterialTheme.typography.headlineSmall,
           fontWeight = FontWeight.ExtraBold,
           color = com.example.ui.theme.LightTextPrimary
