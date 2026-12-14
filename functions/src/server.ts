@@ -1,4 +1,4 @@
-import { cert, initializeApp } from "firebase-admin/app";
+import { cert, initializeApp, App } from "firebase-admin/app";
 import { getAppCheck } from "firebase-admin/app-check";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
@@ -17,35 +17,53 @@ import {
 const projectId = process.env.FIREBASE_PROJECT_ID;
 const firebaseAppId = process.env.FIREBASE_APP_ID;
 const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+const allowEphemeralQuotas = process.env.ALLOW_EPHEMERAL_QUOTAS === "true";
 
-if (!projectId || !firebaseAppId || !serviceAccountJson) {
+if (!projectId || !firebaseAppId) {
   throw new Error(
-    "FIREBASE_PROJECT_ID, FIREBASE_APP_ID, and FIREBASE_SERVICE_ACCOUNT_JSON must be configured.",
+    "FIREBASE_PROJECT_ID and FIREBASE_APP_ID must be configured.",
   );
 }
 
-let serviceAccount: unknown;
-try {
-  serviceAccount = JSON.parse(serviceAccountJson);
-} catch {
-  throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid JSON.");
+if (!serviceAccountJson && !allowEphemeralQuotas) {
+  throw new Error(
+    "Configure FIREBASE_SERVICE_ACCOUNT_JSON or explicitly enable ALLOW_EPHEMERAL_QUOTAS.",
+  );
 }
 
-const firebaseApp = initializeApp({
-  credential: cert(serviceAccount as Parameters<typeof cert>[0]),
-  projectId,
-});
+let firebaseApp: App;
+if (serviceAccountJson) {
+  let serviceAccount: unknown;
+  try {
+    serviceAccount = JSON.parse(serviceAccountJson);
+  } catch {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid JSON.");
+  }
+  firebaseApp = initializeApp({
+    credential: cert(serviceAccount as Parameters<typeof cert>[0]),
+    projectId,
+  });
+} else {
+  firebaseApp = initializeApp({ projectId });
+}
 const firebaseAuth = getAuth(firebaseApp);
 const firebaseAppCheck = getAppCheck(firebaseApp);
-const firestore = getFirestore(firebaseApp);
+const firestore = serviceAccountJson ? getFirestore(firebaseApp) : null;
 const app = express();
 
-const GEMINI_MODEL = "gemini-1.5-flash";
+const GEMINI_MODEL = "gemini-3.6-flash";
 const GEMINI_URL =
   `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const LINKS_ET_VERIFY_URL = "https://links.et/api/verify";
 const MAX_UPSTREAM_RESPONSE_BYTES = 1_048_576;
 const QUOTA_COLLECTION = "_serverFunctionQuotas";
+const memoryQuotas = new Map<string, { count: number; expiresAt: number }>();
+
+if (!firestore) {
+  console.warn(
+    "Using process-local test quotas. Limits reset when the service restarts and are not suitable for production.",
+  );
+}
 
 interface AuthenticatedRequest extends Request {
   firebaseUid: string;
@@ -108,6 +126,29 @@ async function consumeDailyQuota(
   limit: number,
 ): Promise<void> {
   const day = new Date().toISOString().slice(0, 10);
+  if (!firestore) {
+    const key = `${uid}_${day}_${operation}`;
+    const existing = memoryQuotas.get(key);
+    const count = existing && existing.expiresAt > Date.now() ? existing.count : 0;
+    if (count >= limit) {
+      throw new ApiError(429, "Daily usage limit reached. Try again tomorrow.");
+    }
+
+    memoryQuotas.set(key, {
+      count: count + 1,
+      expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1_000,
+    });
+    if (memoryQuotas.size > 10_000) {
+      const now = Date.now();
+      for (const [quotaKey, quota] of memoryQuotas) {
+        if (quota.expiresAt <= now) {
+          memoryQuotas.delete(quotaKey);
+        }
+      }
+    }
+    return;
+  }
+
   const encodedUid = Buffer.from(uid).toString("base64url");
   const quotaRef = firestore.collection(QUOTA_COLLECTION)
     .doc(`${encodedUid}_${day}_${operation}`);
