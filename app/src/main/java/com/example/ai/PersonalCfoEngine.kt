@@ -570,12 +570,28 @@ object PersonalCfoEngine {
       )
     }
 
+    val curMonthStart = today.withDayOfMonth(1)
+    val curMonthCredits = sorted.filter {
+      val d = it.timestamp.toDate(zone)
+      !d.isBefore(curMonthStart) && it.transactionType == TransactionType.CREDIT && !isSelfTransfer(it)
+    }
+    val curMonthDebits = sorted.filter {
+      val d = it.timestamp.toDate(zone)
+      !d.isBefore(curMonthStart) && it.transactionType == TransactionType.DEBIT && !isSelfTransfer(it)
+    }
+
+    val curMonthInflow = curMonthCredits.sumOf { if (it.amount > 0) it.amount else it.totalDeduction }
+    val curMonthOutflow = curMonthDebits.sumOf { it.totalDeduction }
+
+    val displayMonthlyInflow = if (curMonthInflow > 0.0) curMonthInflow else totalInflow
+    val displayMonthlyOutflow = if (curMonthOutflow > 0.0) curMonthOutflow else totalOutflow
+
     return CfoMetrics(
       currentBalance = balance,
-      monthlyInflow = totalInflow,
-      monthlyOutflow = totalOutflow,
-      netCashflow = netCashflow,
-      savingsRate = savingsRate,
+      monthlyInflow = displayMonthlyInflow,
+      monthlyOutflow = displayMonthlyOutflow,
+      netCashflow = displayMonthlyInflow - displayMonthlyOutflow,
+      savingsRate = if (displayMonthlyInflow > 0.0) ((displayMonthlyInflow - displayMonthlyOutflow) / displayMonthlyInflow) * 100.0 else 0.0,
       totalFeeLeakage = totalFeeLeakage,
       dailyBurnRate = dailyBurnRate,
       runwayDays = runwayDays,
@@ -1115,11 +1131,42 @@ object PersonalCfoEngine {
   fun filterTransactionsByPeriod(
     transactions: List<TransactionEntity>,
     filter: AnalyticsTimeFilter,
-    now: Long = System.currentTimeMillis()
+    now: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault()
   ): List<TransactionEntity> {
     if (filter == AnalyticsTimeFilter.ALL) return transactions
-    val cutoff = now - filter.days.toLong() * 24L * 60L * 60L * 1000L
-    return transactions.filter { it.date >= cutoff || it.timestamp >= cutoff }
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+
+    return when (filter) {
+      AnalyticsTimeFilter.TODAY -> {
+        val startOfToday = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        transactions.filter { tx ->
+          val t = if (tx.date > 0) tx.date else tx.timestamp
+          t >= startOfToday
+        }
+      }
+      AnalyticsTimeFilter.MONTH -> {
+        val startOfMonth = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        transactions.filter { tx ->
+          val t = if (tx.date > 0) tx.date else tx.timestamp
+          t >= startOfMonth
+        }
+      }
+      AnalyticsTimeFilter.YEAR -> {
+        val startOfYear = today.withDayOfYear(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        transactions.filter { tx ->
+          val t = if (tx.date > 0) tx.date else tx.timestamp
+          t >= startOfYear
+        }
+      }
+      else -> {
+        val cutoff = now - filter.days.toLong() * 24L * 60L * 60L * 1000L
+        transactions.filter { tx ->
+          val t = if (tx.date > 0) tx.date else tx.timestamp
+          t >= cutoff
+        }
+      }
+    }
   }
 
   fun filterTransactionsByPriorPeriod(

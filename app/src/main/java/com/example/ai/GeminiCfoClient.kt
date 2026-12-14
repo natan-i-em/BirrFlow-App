@@ -1,27 +1,14 @@
 package com.example.ai
 
-import com.example.BuildConfig
+import com.example.network.DinarBackendClient
+import com.example.network.DinarBackendException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
 import org.json.JSONArray
-import org.json.JSONException
 import org.json.JSONObject
-import java.io.IOException
 import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 data class ChatMessage(
   val id: String = UUID.randomUUID().toString(),
@@ -42,22 +29,9 @@ enum class CfoPage(val instruction: String) {
 
 class GeminiCfoClient {
 
-  private val httpClient = OkHttpClient.Builder()
-    .connectTimeout(30, TimeUnit.SECONDS)
-    .readTimeout(60, TimeUnit.SECONDS)
-    .writeTimeout(30, TimeUnit.SECONDS)
-    .build()
-
   private companion object {
-    const val MODEL = "gemini-1.5-flash" // Official stable Google Gemini Flash model
-    const val ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
-    const val MAX_RETRIES = 2
-    val RETRYABLE_CODES = setOf(429, 500, 502, 503, 504)
     const val MAX_HISTORY_MESSAGES = 12
     const val MAX_CONTEXT_CHARS = 14_000
-    // Thinking tokens count toward this limit on newer Gemini models, so leave headroom.
-    const val MAX_OUTPUT_TOKENS = 2048
-    val JSON_MEDIA = "application/json".toMediaType()
   }
 
   private val systemInstructionText = """
@@ -95,12 +69,8 @@ class GeminiCfoClient {
     page: CfoPage? = null
   ): CfoReply = withContext(Dispatchers.IO) {
     val offline = { CfoReply(generateFallbackLocalChat(newUserMessage, financialContext, metrics), true) }
-    val apiKey = BuildConfig.GEMINI_API_KEY
-    if (!isKeyUsable(apiKey)) return@withContext offline()
-
     val system = buildSystemInstruction(financialContext, page)
-    val body = buildRequestJson(system, buildTurns(history, newUserMessage), temperature = 0.5)
-    val answer = callGemini(apiKey, body)
+    val answer = callBackend(system, buildTurns(history, newUserMessage), temperature = 0.5)
     if (answer != null) CfoReply(answer, false) else offline()
   }
 
@@ -117,27 +87,21 @@ class GeminiCfoClient {
     metrics: CfoMetrics? = null
   ): CfoReply = withContext(Dispatchers.IO) {
     val offline = { CfoReply(generateFallbackLocalAudit(financialSummary, metrics), true) }
-    val apiKey = BuildConfig.GEMINI_API_KEY
-    if (!isKeyUsable(apiKey)) return@withContext offline()
-
     val system = buildSystemInstruction(financialSummary, CfoPage.ANALYTICS)
     val request = """
       Audit focus: $promptFocus
 
       Give me my CFO audit using the financial data you have. Cover: (1) where I stand on liquidity, (2) the biggest risks, (3) the three most valuable actions I can take this month, with ETB amounts taken from the data. Keep it under 350 words, plain text, no tables.
     """.trimIndent()
-    val body = buildRequestJson(
+    val answer = callBackend(
       system,
       listOf(ChatMessage(sender = "user", text = request)),
       temperature = 0.6
     )
-    val answer = callGemini(apiKey, body)
     if (answer != null) CfoReply(answer, false) else offline()
   }
 
   // ───────────────────────── Request building ─────────────────────────
-
-  private fun isKeyUsable(key: String) = key.isNotBlank() && key != "MY_GEMINI_API_KEY"
 
   private fun buildSystemInstruction(financialContext: String, page: CfoPage?): String {
     val data = if (financialContext.length > MAX_CONTEXT_CHARS) {
@@ -180,78 +144,34 @@ class GeminiCfoClient {
     return turns
   }
 
-  private fun buildRequestJson(system: String, turns: List<ChatMessage>, temperature: Double): JSONObject {
-    val contents = JSONArray()
-    for (t in turns) {
-      contents.put(
-        JSONObject()
-          .put("role", if (t.sender == "user") "user" else "model")
-          .put("parts", JSONArray().put(JSONObject().put("text", t.text)))
-      )
-    }
-    return JSONObject()
-      .put("contents", contents)
-      .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
-      .put(
-        "generationConfig",
-        JSONObject().put("temperature", temperature).put("maxOutputTokens", MAX_OUTPUT_TOKENS)
-      )
-  }
-
   // ───────────────────────── Networking ─────────────────────────
 
-  /** Returns the answer text, or null if the call failed after retries. */
-  private suspend fun callGemini(apiKey: String, body: JSONObject): String? {
-    // Key goes in a header, not the URL, so it never lands in logs or crash reports.
-    val request = Request.Builder()
-      .url(ENDPOINT)
-      .header("x-goog-api-key", apiKey)
-      .post(body.toString().toRequestBody(JSON_MEDIA))
-      .build()
-
-    for (attempt in 0..MAX_RETRIES) {
-      try {
-        httpClient.newCall(request).await().use { resp ->
-          val text = resp.body?.string().orEmpty()
-          if (resp.isSuccessful) return parseAnswer(text)
-          if (resp.code !in RETRYABLE_CODES) return null // 400/401/403: retrying won't help
-        }
-      } catch (_: IOException) {
-        // network hiccup: fall through to retry
-      }
-      if (attempt < MAX_RETRIES) delay(700L * (1 shl attempt))
+  /** Provider credentials and vendor requests stay on the authenticated backend. */
+  private suspend fun callBackend(
+    system: String,
+    turns: List<ChatMessage>,
+    temperature: Double
+  ): String? {
+    val contents = JSONArray()
+    turns.forEach { turn ->
+      contents.put(
+        JSONObject()
+          .put("role", if (turn.sender == "user") "user" else "model")
+          .put("parts", JSONArray().put(JSONObject().put("text", turn.text)))
+      )
     }
-    return null
-  }
 
-  private fun parseAnswer(json: String): String? = try {
-    val candidate = JSONObject(json).optJSONArray("candidates")?.optJSONObject(0)
-    val parts = candidate?.optJSONObject("content")?.optJSONArray("parts")
-    val sb = StringBuilder()
-    if (parts != null) {
-      for (i in 0 until parts.length()) {
-        val p = parts.optJSONObject(i) ?: continue
-        if (p.optBoolean("thought", false)) continue // skip reasoning parts
-        sb.append(p.optString("text"))
-      }
+    return try {
+      DinarBackendClient.post(
+        "/v1/cfo/answer",
+        JSONObject()
+          .put("systemInstruction", system)
+          .put("contents", contents)
+          .put("temperature", temperature)
+      ).optString("text").trim().takeIf(String::isNotEmpty)
+    } catch (_: DinarBackendException) {
+      null
     }
-    sb.toString().trim().takeIf { it.isNotEmpty() }
-  } catch (_: JSONException) {
-    null
-  }
-
-  /** Cancellable OkHttp call: cancelling the coroutine cancels the request. */
-  private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
-    cont.invokeOnCancellation { cancel() }
-    enqueue(object : Callback {
-      override fun onFailure(call: Call, e: IOException) {
-        if (cont.isActive) cont.resumeWithException(e)
-      }
-
-      override fun onResponse(call: Call, response: Response) {
-        if (cont.isActive) cont.resume(response) else response.close()
-      }
-    })
   }
 
   // ───────────────────────── Offline fallback ─────────────────────────

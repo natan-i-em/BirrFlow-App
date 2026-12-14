@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: dinar-api
+    runtime: node
+    plan: free
+    rootDir: functions
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: FIREBASE_PROJECT_ID
+        value: birrflow-cfo
+      - key: FIREBASE_APP_ID
+        value: 1:580706321557:android:0fcf587d7a33f287dcc79c
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LINKS_ET_API_KEY
+        sync: false

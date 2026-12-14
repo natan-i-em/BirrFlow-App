@@ -1,11 +1,16 @@
 package com.example
 
 import android.app.Application
+import com.example.BuildConfig
 import com.example.data.AppDatabase
 import com.example.data.TransactionRepository
 import com.example.notification.BirrFlowNotificationManager
 import com.example.parser.ReceiptScraperService
 import com.example.sync.SmsSyncManager
+import com.google.firebase.FirebaseApp
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 
 class BirrFlowApplication : Application() {
 
@@ -24,6 +29,14 @@ class BirrFlowApplication : Application() {
   override fun onCreate() {
     super.onCreate()
     instance = this
+    FirebaseApp.initializeApp(this)?.let { firebaseApp ->
+      val providerFactory = if (BuildConfig.DEBUG) {
+        DebugAppCheckProviderFactory.getInstance()
+      } else {
+        PlayIntegrityAppCheckProviderFactory.getInstance()
+      }
+      FirebaseAppCheck.getInstance(firebaseApp).installAppCheckProviderFactory(providerFactory)
+    }
     database = AppDatabase.getDatabase(this)
     receiptScraperService = ReceiptScraperService(this)
     repository = TransactionRepository(database.transactionDao(), database.userSettingDao(), database.notificationDao())
