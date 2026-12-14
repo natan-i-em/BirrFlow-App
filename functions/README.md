@@ -10,8 +10,7 @@ Authentication and App Check, and the API verifies both tokens.
 2. Create a Blueprint deployment from the repository. Render reads `render.yaml`
    and creates a free web service using `functions` as its root directory.
 3. In the Render service's Environment settings, set `GEMINI_API_KEY` to the key
-   created in Google AI Studio. Add `LINKS_ET_API_KEY` only if you also want to
-   test receipt verification.
+   created in Google AI Studio and `LINKS_ET_API_KEY` to your Links.et key.
 4. Confirm the Render health check at `/health` is passing.
 5. Use the HTTPS URL shown by Render to build and install a debug APK:
 

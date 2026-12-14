@@ -16,3 +16,5 @@ services:
         value: "true"
       - key: GEMINI_API_KEY
         sync: false
+      - key: LINKS_ET_API_KEY
+        sync: false
