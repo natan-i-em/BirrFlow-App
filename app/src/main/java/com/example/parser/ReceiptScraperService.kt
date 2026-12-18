@@ -12,7 +12,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 
-/**
+/**s
  * Sends trusted bank receipt links to the authenticated backend, which calls Links.et
  * without exposing provider credentials in the Android application.
  */

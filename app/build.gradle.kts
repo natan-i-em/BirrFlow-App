@@ -10,7 +10,7 @@ plugins {
 
 val dinarApiBaseUrl = providers.gradleProperty("dinarApiBaseUrl")
   .orElse(providers.environmentVariable("DINAR_API_BASE_URL"))
-  .orElse("https://dinar-api.onrender.com")
+  .orElse("https://dinar-api.natnaelworkneh34.workers.dev")
   .get()
 
 android {

@@ -1,0 +1,17 @@
+name = "dinar-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "birrflow-cfo"
+FIREBASE_APP_ID = "1:580706321557:android:0fcf587d7a33f287dcc79c"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dinar-api-quotas"
+database_id = "f0e54ec1-7abf-4ebe-b4dd-f5d9da62c850"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["17 3 * * *"]
